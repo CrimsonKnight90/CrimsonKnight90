@@ -68,8 +68,9 @@
 ## 🌌 Contribuciones en 3D
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/main/dist/gitworld.svg" width="100%"/>
+  <img src="./dist/gitworld.svg" alt="Mi GitWorld RPG" width="100%"/>
 </div>
+
 
 ---
 
