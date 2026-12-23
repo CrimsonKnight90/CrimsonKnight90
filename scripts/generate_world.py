@@ -15,7 +15,7 @@ def fetch_json(url):
     with urllib.request.urlopen(req, timeout=15) as res:
         return json.loads(res.read().decode("utf-8"))
 
-# 1. Obtener datos de GitHub
+# 1. Consultar API oficial de GitHub (rutas completas)
 user_data = fetch_json(f"https://github.com{USER}")
 repos = fetch_json(f"https://github.com{USER}/repos?per_page=100&sort=pushed")
 issues_search = fetch_json(f"https://github.com:{USER}+type:issue+state:open")
