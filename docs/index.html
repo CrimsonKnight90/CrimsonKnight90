@@ -51,8 +51,16 @@
     island.position.y = -0.8;
     scene.add(island);
 
-    const res = await fetch("./world_data.json");
-    const data = await res.json();
+    let data;
+    try {
+      const res = await fetch("./world_data.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status} al cargar world_data.json`);
+      data = await res.json();
+    } catch (err) {
+      document.getElementById("title").textContent = "Error cargando el reino";
+      document.getElementById("stats").textContent = err.message;
+      throw err;
+    }
 
     document.getElementById("title").textContent = `${data.user} // ${data.biome} [${data.language}]`;
     document.getElementById("stats").textContent =
