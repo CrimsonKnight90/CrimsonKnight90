@@ -68,7 +68,7 @@
 ## 🌌 Contribuciones en 3D
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/main/profile-3d-contrib/profile-night-rainbow.svg" width="100%"/>
+  <img src="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/main/dist/gitworld.svg" width="100%"/>
 </div>
 
 ---
