@@ -1,16 +1,21 @@
-## Hi there 👋
+# CrimsonKnight90 ⚔️
 
-<!--
-**CrimsonKnight90/CrimsonKnight90** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+💻 Ingeniero en Informática | 🇨🇺 Cuba
+🐍 Aprendiendo y construyendo con Python
 
-Here are some ideas to get you started:
+## 🚀 Mis proyectos
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+| Proyecto | Descripción |
+|---|---|
+| [SubtitlesUp](https://github.com/CrimsonKnight90/SubtitlesUp) | Herramienta en Python para trabajar con subtítulos |
+| [inventario_web](https://github.com/CrimsonKnight90/inventario_web) | Sistema de inventario web con Python |
+| [FileCopier-C](https://github.com/CrimsonKnight90/FileCopier-C) | Utilidad de copia de archivos escrita en C++ |
+
+## 🛠️ Tecnologías
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+
+## 📊 Estadísticas
+![Stats](https://github-readme-stats.vercel.app/api?username=CrimsonKnight90&show_icons=true&theme=tokyonight)
+![Lenguajes](https://github-readme-stats.vercel.app/api/top-langs/?username=CrimsonKnight90&layout=compact&theme=tokyonight)
