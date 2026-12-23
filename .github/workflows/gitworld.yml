@@ -2,13 +2,17 @@ name: Generate GitWorld RPG
 
 on:
   schedule:
-    - cron: "0 0 * * *" # Se actualiza cada día a medianoche UTC
-  workflow_dispatch: # Permite ejecutarlo manualmente con un clic
+    - cron: "0 0 * * *"
+  workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
   contents: write
+
+concurrency:
+  group: gitworld
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -22,16 +26,23 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Generate GitWorld SVG
+      - name: Generate GitWorld SVG + world data
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.repository_owner }}
         run: python scripts/generate_world.py
 
-      - name: Commit and push SVG
+      - name: Generate contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          outputs: dist/snake.svg?color_snake=%23DC143C&color_dots=%23161B22,%233A0F1E,%237A061D,%23DC143C,%23FFD700
+
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/gitworld.svg docs/world_data.json
-          git commit -m "chore: update gitworld.svg and world_data.json" || exit 0
+          git add dist/gitworld.svg dist/snake.svg docs/gitworld.svg docs/world_data.json
+          git commit -m "chore: actualizar el Reino Carmesi [skip ci]" || exit 0
           git push

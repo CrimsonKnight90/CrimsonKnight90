@@ -1,104 +1,876 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CrimsonKnight90 — GitWorld 3D</title>
-  <style>
-    html, body { margin: 0; height: 100%; background: #0d1117; color: #e6edf3; font-family: ui-monospace, monospace; overflow: hidden; }
-    #hud {
-      position: fixed; top: 16px; left: 16px; z-index: 10;
-      background: rgba(13, 17, 23, 0.85); border: 1px solid #dc143c;
-      border-radius: 10px; padding: 12px 16px; backdrop-filter: blur(6px);
-    }
-    #hud h1 { margin: 0 0 6px; font-size: 14px; color: #ffd700; }
-    #hud p { margin: 0; font-size: 12px; color: #c9d1d9; }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>CrimsonKnight90 — El Reino Carmesí · GitWorld 3D</title>
+<meta name="description" content="Visor 3D del reino de GitHub de CrimsonKnight90: cada repositorio es una torre."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0A060C; --surface:#140A12; --surface2:#1C0F18; --line:#3A2430;
+  --crimson:#DC143C; --crimson2:#FF2A55; --gold:#FFD700; --gold2:#E6C878;
+  --ember:#FF6B3D; --arcane:#7DD3FC; --ok:#34D399; --warn:#F59E0B;
+  --text:#EDE4D3; --muted:#A8968A; --scrim:rgba(7,4,9,.72);
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --disp:'Cinzel',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--mono)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--surface);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--crimson),#8B0000);border-radius:8px;border:2px solid var(--surface)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--crimson2),var(--gold))}
+*{scrollbar-width:thin;scrollbar-color:var(--crimson) var(--surface)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:14px;
+  padding:10px 16px;background:linear-gradient(180deg,var(--scrim),transparent);
+  opacity:0;transform:translateY(-12px);transition:opacity .8s ease .2s,transform .8s ease .2s}
+body.ready #hud{opacity:1;transform:none}
+.crest{width:38px;height:44px;flex:none;filter:drop-shadow(0 0 8px rgba(220,20,60,.6))}
+.hud-title h1{font-family:var(--disp);font-size:17px;font-weight:800;letter-spacing:.06em;
+  background:linear-gradient(90deg,#FFF3B0,var(--gold),var(--crimson2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hud-title small{display:block;font-size:10px;color:var(--muted);letter-spacing:.14em}
+.lvl{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.lvl b{font-family:var(--disp);color:var(--gold);font-size:13px}
+.xpbar{width:110px;height:7px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--crimson),var(--gold));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.hud-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.badge{font-size:10px;letter-spacing:.1em;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;gap:6px}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.badge.live .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.iconbtn{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--text);padding:7px 11px;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface);transition:.2s;display:flex;align-items:center;gap:6px;text-decoration:none}
+.iconbtn:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(255,215,0,.25);transform:translateY(-1px)}
+.iconbtn.on{border-color:var(--crimson2);color:var(--crimson2)}
+
+/* ---------- Panel de control ---------- */
+#panel{position:fixed;top:72px;right:14px;bottom:14px;width:296px;z-index:15;overflow-y:auto;
+  background:linear-gradient(160deg,rgba(28,15,24,.92),rgba(16,8,14,.94));backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;
+  box-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,215,0,.08);
+  opacity:0;transform:translateX(24px);transition:opacity .8s ease .5s,transform .8s ease .5s}
+body.ready #panel{opacity:1;transform:none}
+#panel h2{font-family:var(--disp);font-size:13px;letter-spacing:.18em;color:var(--gold);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+#panel h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+#panel h2:first-child{margin-top:0}
+.ctl{margin-bottom:11px}
+.ctl label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;letter-spacing:.05em}
+.ctl label output{color:var(--gold2);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,#5A0F22,var(--crimson),var(--gold))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#FFF3B0,var(--gold) 55%,#8B6914);border:2px solid var(--crimson);box-shadow:0 0 10px rgba(255,215,0,.55)}
+input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:linear-gradient(90deg,#5A0F22,var(--crimson),var(--gold))}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--gold);border:2px solid var(--crimson)}
+select{width:100%;appearance:none;-webkit-appearance:none;font-family:var(--mono);font-size:12px;color:var(--text);
+  background:var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23FFD700' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid var(--line);border-radius:8px;padding:8px 28px 8px 10px;cursor:pointer;transition:.2s}
+select:hover,select:focus{border-color:var(--gold);outline:none}
+.togglerow{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);padding:6px 0;letter-spacing:.05em}
+.switch{position:relative;width:40px;height:21px;flex:none;cursor:pointer}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:20px;background:var(--surface2);border:1px solid var(--line);transition:.25s}
+.switch i::before{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--muted);transition:.25s}
+.switch input:checked+i{background:linear-gradient(90deg,#7A061D,var(--crimson));border-color:var(--crimson2);box-shadow:0 0 10px rgba(255,42,85,.4)}
+.switch input:checked+i::before{transform:translateX(19px);background:var(--gold)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{cursor:pointer;font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.06em;padding:10px 8px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface2);color:var(--text);transition:.2s;text-align:center}
+.btn:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 4px 16px rgba(255,215,0,.2)}
+.btn.primary{grid-column:1/-1;background:linear-gradient(120deg,#8B0000,var(--crimson) 60%,#FF2A55);border-color:var(--crimson2);color:#FFF3B0;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.btn.primary:hover{box-shadow:0 4px 22px rgba(255,42,85,.45)}
+.panel-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.panel-foot a{color:var(--gold2);text-decoration:none}
+.panel-foot a:hover{color:var(--gold)}
+
+/* ---------- Tooltip / drawer / toast / hint ---------- */
+#tooltip{position:fixed;z-index:30;pointer-events:none;display:none;max-width:230px;padding:9px 12px;border-radius:9px;
+  background:rgba(13,8,14,.94);border:1px solid var(--gold);box-shadow:0 6px 24px rgba(0,0,0,.6),0 0 14px rgba(255,215,0,.2);font-size:11px}
+#tooltip b{color:var(--gold);font-size:12px;display:block;margin-bottom:3px}
+#tooltip span{color:var(--muted)}
+#drawer{position:fixed;top:72px;left:14px;width:300px;max-height:calc(100vh - 100px);overflow-y:auto;z-index:25;
+  background:linear-gradient(160deg,rgba(28,15,24,.96),rgba(16,8,14,.97));border:1px solid var(--crimson);border-radius:14px;padding:18px;
+  box-shadow:0 14px 50px rgba(0,0,0,.6),0 0 30px rgba(220,20,60,.25);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+#drawer.open{transform:none}
+#drawer .close{position:absolute;top:10px;right:10px;cursor:pointer;background:none;border:1px solid var(--line);color:var(--muted);border-radius:7px;width:26px;height:26px;font-size:13px}
+#drawer .close:hover{color:var(--crimson2);border-color:var(--crimson2)}
+#drawer h3{font-family:var(--disp);font-size:16px;color:var(--gold);margin-bottom:4px;padding-right:26px;word-break:break-word}
+#drawer .lang{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);margin-bottom:10px}
+#drawer p{font-size:11.5px;color:var(--text);line-height:1.55;margin-bottom:12px}
+.dstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.dstat{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.dstat b{display:block;color:var(--gold);font-size:14px}
+.dstat span{font-size:9.5px;color:var(--muted);letter-spacing:.08em}
+#drawer .gh{display:block;text-align:center;text-decoration:none;font-size:12px;font-weight:600;padding:10px;border-radius:9px;
+  background:linear-gradient(120deg,#8B0000,var(--crimson));color:#FFF3B0;border:1px solid var(--crimson2)}
+#drawer .gh:hover{box-shadow:0 4px 20px rgba(255,42,85,.45)}
+#toast{position:fixed;top:70px;left:50%;transform:translate(-50%,-16px);z-index:40;padding:9px 18px;border-radius:9px;font-size:12px;
+  background:rgba(13,8,14,.95);border:1px solid var(--gold);color:var(--gold2);opacity:0;pointer-events:none;transition:.35s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#hint{position:fixed;left:16px;bottom:14px;z-index:12;font-size:11px;color:var(--muted);padding:8px 14px;border-radius:9px;
+  background:var(--scrim);border:1px solid var(--line);pointer-events:none;transition:opacity 1s;opacity:0}
+body.ready #hint{opacity:1}
+#hint.fade{opacity:0}
+
+/* ---------- Boot / fallback ---------- */
+#boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:radial-gradient(ellipse at 50% 60%,#2A0A18 0%,var(--bg) 70%);transition:opacity .8s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .crest{width:74px;height:86px;animation:bootpulse 2s ease-in-out infinite}
+@keyframes bootpulse{0%,100%{filter:drop-shadow(0 0 10px rgba(220,20,60,.5))}50%{filter:drop-shadow(0 0 26px rgba(255,215,0,.7))}}
+#boot h1{font-family:var(--disp);font-size:22px;letter-spacing:.14em;background:linear-gradient(90deg,#FFF3B0,var(--gold),var(--crimson2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#boot .bar{width:240px;height:8px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--crimson),var(--gold));transition:width .4s ease}
+#boot small{font-size:11px;color:var(--muted);letter-spacing:.12em}
+#fallback{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:var(--bg)}
+#fallback.show{display:flex}
+#fallback h2{font-family:var(--disp);color:var(--gold)}
+#fallback p{color:var(--muted);font-size:12px;max-width:460px;line-height:1.6}
+#fallback img{max-width:min(900px,94vw);border-radius:14px;border:1px solid var(--line)}
+#fallback a{color:var(--crimson2)}
+
+@media (max-width:860px){
+  #hud{flex-wrap:wrap;gap:8px;padding:8px 10px}
+  .hud-title h1{font-size:14px}
+  .xpbar{width:70px}
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:36vh;padding:12px}
+  #drawer{top:64px;left:8px;right:8px;width:auto;max-height:42vh}
+  #hint{display:none}
+  .hud-right .label{display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
 </head>
 <body>
-  <div id="hud">
-    <h1 id="title">Cargando reino...</h1>
-    <p id="stats"></p>
+
+<div id="boot">
+  <svg class="crest" viewBox="0 0 40 46"><path d="M4 4h32v22q0 14-16 18Q4 40 4 26Z" fill="#7A061D" stroke="#FFD700" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="36" stroke="#FFD700" stroke-width="2.5"/><line x1="12" y1="16" x2="28" y2="16" stroke="#FFD700" stroke-width="2.5"/><circle cx="20" cy="10" r="2.5" fill="#FF2A55"/></svg>
+  <h1>EL REINO CARMESÍ</h1>
+  <div class="bar"><i id="bootBar"></i></div>
+  <small id="bootMsg">Invocando el reino…</small>
+</div>
+
+<div id="fallback">
+  <h2>El reino no pudo abrir su portal 3D</h2>
+  <p>Tu navegador no dispone de WebGL o no se pudieron cargar las librerías. Aquí tienes el mapa del reino en su versión SVG animada:</p>
+  <img src="gitworld.svg" alt="El Reino Carmesí" onerror="this.style.display='none'"/>
+  <p><a href="https://github.com/CrimsonKnight90">← Volver al perfil de CrimsonKnight90</a></p>
+</div>
+
+<header id="hud">
+  <svg class="crest" viewBox="0 0 40 46"><path d="M4 4h32v22q0 14-16 18Q4 40 4 26Z" fill="#7A061D" stroke="#FFD700" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="36" stroke="#FFD700" stroke-width="2.5"/><line x1="12" y1="16" x2="28" y2="16" stroke="#FFD700" stroke-width="2.5"/><circle cx="20" cy="10" r="2.5" fill="#FF2A55"/></svg>
+  <div class="hud-title">
+    <h1>EL REINO CARMESÍ</h1>
+    <small id="hudSub">CRIMSONKNIGHT90 · GITWORLD 3D</small>
   </div>
-  <script type="module">
-    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
-    import { OrbitControls } from "https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js";
+  <div class="lvl"><b id="hudLvl">NV 1</b><div class="xpbar"><i id="hudXp"></i></div></div>
+  <div class="hud-right">
+    <span class="badge" id="dataBadge"><span class="dot"></span><span id="dataBadgeTxt">DEMO</span></span>
+    <button class="iconbtn on" id="soundBtn" title="Silenciar / activar sonido">🔊<span class="label">SONIDO</span></button>
+    <button class="iconbtn" id="fsBtn" title="Pantalla completa">⛶</button>
+    <a class="iconbtn" href="https://github.com/CrimsonKnight90" target="_blank" rel="noopener">⚔<span class="label">GITHUB</span></a>
+  </div>
+</header>
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d1117);
-    scene.fog = new THREE.FogExp2(0x0d1117, 0.018);
+<canvas id="scene"></canvas>
+<div id="tooltip"></div>
+<div id="toast"></div>
+<div id="hint">🖱 Arrastra para orbitar · rueda para acercar · clic en una torre para inspeccionarla</div>
 
-    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
-    camera.position.set(18, 15, 18);
+<aside id="drawer">
+  <button class="close" id="drawerClose" title="Cerrar">✕</button>
+  <h3 id="dName">—</h3>
+  <span class="lang" id="dLang">—</span>
+  <p id="dDesc">—</p>
+  <div class="dstats">
+    <div class="dstat"><b id="dStars">0</b><span>ESTRELLAS</span></div>
+    <div class="dstat"><b id="dSize">0</b><span>PESO (KB)</span></div>
+    <div class="dstat"><b id="dHeight">0</b><span>ALTURA</span></div>
+    <div class="dstat"><b id="dPush">—</b><span>ÚLTIMA FORJA</span></div>
+  </div>
+  <a class="gh" id="dUrl" href="#" target="_blank" rel="noopener">Abrir en GitHub ↗</a>
+</aside>
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
+<section id="panel">
+  <h2>⚜ AMBIENTE</h2>
+  <div class="ctl"><label>Hora del reino</label>
+    <select id="ctlEnv"><option value="medianoche">Medianoche</option><option value="eclipse">Eclipse de sangre</option><option value="alba">Alba dorada</option></select></div>
+  <div class="ctl"><label>Clima</label>
+    <select id="ctlWeather"><option value="despejado">Despejado</option><option value="lluvia">Lluvia arcana</option><option value="nieve">Nevada eterna</option><option value="tormenta">Tormenta</option></select></div>
+  <div class="ctl"><label>Niebla <output id="oFog">45%</output></label>
+    <input type="range" id="ctlFog" min="0" max="0.045" step="0.001" value="0.014"/></div>
+  <div class="ctl"><label>Luciérnagas <output id="oFlies">260</output></label>
+    <input type="range" id="ctlFlies" min="0" max="600" step="10" value="260"/></div>
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+  <h2>⚔ REINO</h2>
+  <div class="ctl"><label>Altura de torres <output id="oHeight">1.0×</output></label>
+    <input type="range" id="ctlHeight" min="0.5" max="1.8" step="0.05" value="1"/></div>
+  <div class="ctl"><label>Velocidad de órbita <output id="oSpeed">0.5</output></label>
+    <input type="range" id="ctlSpeed" min="0" max="3" step="0.1" value="0.5"/></div>
+  <div class="togglerow"><span>Órbita automática</span><label class="switch"><input type="checkbox" id="ctlAuto" checked/><i></i></label></div>
+  <div class="togglerow"><span>Etiquetas de torres</span><label class="switch"><input type="checkbox" id="ctlLabels" checked/><i></i></label></div>
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffd700, 1.4);
-    dirLight.position.set(14, 24, 12);
-    scene.add(dirLight);
+  <h2>✦ RENDER</h2>
+  <div class="ctl"><label>Resplandor (bloom) <output id="oBloom">0.90</output></label>
+    <input type="range" id="ctlBloom" min="0" max="2" step="0.05" value="0.9"/></div>
+  <div class="togglerow"><span>Modo planos (wireframe)</span><label class="switch"><input type="checkbox" id="ctlWire"/><i></i></label></div>
+  <div class="ctl"><label>Calidad</label>
+    <select id="ctlQuality"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
 
-    const island = new THREE.Mesh(
-      new THREE.CylinderGeometry(13, 10, 1.5, 6),
-      new THREE.MeshStandardMaterial({ color: 0x2b0912, roughness: 0.7, metalness: 0.2 })
-    );
-    island.position.y = -0.8;
-    scene.add(island);
+  <div class="actions">
+    <button class="btn" id="btnReset">↺ Reiniciar</button>
+    <button class="btn" id="btnRandom">🎲 Aleatorizar</button>
+    <button class="btn primary" id="btnExport">📸 Exportar PNG del reino</button>
+  </div>
+  <div class="panel-foot"><a href="gitworld.svg" download="reino-carmesi.svg">⬇ SVG del perfil</a><span>GITWORLD v2</span></div>
+</section>
 
-    let data;
-    try {
-      const res = await fetch("./world_data.json", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status} al cargar world_data.json`);
-      data = await res.json();
-    } catch (err) {
-      document.getElementById("title").textContent = "Error cargando el reino";
-      document.getElementById("stats").textContent = err.message;
-      throw err;
+<noscript><div style="position:fixed;inset:0;background:#0A060C;color:#EDE4D3;display:flex;align-items:center;justify-content:center;z-index:200">Activa JavaScript para explorar el reino.</div></noscript>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const easeOut = t=>1-Math.pow(1-t,3);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const FALLBACK = {
+  user:"CrimsonKnight90", biome:"Crimson Keep", language:"Python", weather:"STARLIGHT",
+  level:7, xp:62, total_stars:13, followers:8, updated:"hoy",
+  repos:[
+    {name:"inventario_web",stars:3,size:2400,language:"JavaScript",description:"Sistema de inventario web con frontend moderno y gestión completa de productos.",url:"https://github.com/CrimsonKnight90/inventario_web",pushed_at:""},
+    {name:"SubtitlesUp",stars:2,size:1800,language:"Python",description:"Herramienta para mejorar y sincronizar subtítulos automáticamente.",url:"https://github.com/CrimsonKnight90/SubtitlesUp",pushed_at:""},
+    {name:"whatsapp-bot",stars:4,size:1500,language:"JavaScript",description:"Bot de WhatsApp con conexión por código QR. Automatización 100% local.",url:"https://github.com/CrimsonKnight90",pushed_at:""},
+    {name:"photography-portfolio",stars:1,size:900,language:"HTML",description:"Portafolio fotográfico con galerías y diseño responsive.",url:"https://github.com/CrimsonKnight90/photography-portfolio",pushed_at:""},
+    {name:"FileCopier-C",stars:1,size:320,language:"C",description:"Copiador de archivos de alto rendimiento escrito en C.",url:"https://github.com/CrimsonKnight90/FileCopier-C",pushed_at:""},
+    {name:"nlp-experiments",stars:1,size:760,language:"Python",description:"Laboratorio de NLP e IA aplicada: clasificadores y embeddings.",url:"https://github.com/CrimsonKnight90",pushed_at:""},
+    {name:"CrimsonKnight90",stars:1,size:200,language:"Python",description:"El reino mismo: perfil README con GitWorld autogenerado cada noche.",url:"https://github.com/CrimsonKnight90/CrimsonKnight90",pushed_at:""}
+  ]
+};
+const DEF = {env:'medianoche',weather:'despejado',fog:0.014,flies:260,bloom:0.9,height:1,speed:0.5,auto:true,labels:true,wire:false,quality:'alta'};
+const state = {...DEF, seed:90210};
+const LANG_COLORS = {Python:0xDC143C,JavaScript:0xF59E0B,TypeScript:0x6366F1,'C++':0xB91C1C,C:0x9F1239,HTML:0xFF6B3D,CSS:0x38BDF8,Shell:0x34D399,PowerShell:0x60A5FA};
+const ENVS = {
+  medianoche:{top:0x05060B,mid:0x140714,bot:0x3A0F1E,fog:0x160812,key:0xFFD9A0,keyI:1.15,rim:0xFF2A55,rimI:0.9,hemiI:0.5,aurora:0.8},
+  eclipse:{top:0x070308,mid:0x200512,bot:0x57102A,fog:0x1E0812,key:0xFFB37A,keyI:1.0,rim:0xFF2A55,rimI:1.6,hemiI:0.45,aurora:1.5},
+  alba:{top:0x241436,mid:0x6A2440,bot:0xD97706,fog:0x3A1A2A,key:0xFFE9C4,keyI:1.7,rim:0xFF8A5C,rimI:0.7,hemiI:0.8,aurora:0.25}
+};
+const QUALITY = {alta:{pr:2,bloom:true,shadow:true},media:{pr:1.5,bloom:true,shadow:true},baja:{pr:1,bloom:false,shadow:false}};
+
+let renderer,scene,camera,controls,composer,bloomPass,sky,hemi,key,rim,clock;
+let worldGroup,towersGroup,labelsGroup,runeRing;
+let fireflies,rain,snow,fliesBase,fliesPhase,rainPos,snowPos,snowPhase;
+let banners=[],torches=[],crystals=[],rocks=[],orbiters=[],rayTargets=[],fogSprites=[],godRays=[];
+let data=null,hovered=null,selected=null,entrance=null,focusTween=null;
+let flash=0,nextFlash=0,booted=false,rafId=0;
+const pointer=new THREE.Vector2(-9,-9),raycaster=new THREE.Raycaster();
+let pointerClient={x:0,y:0},downPos=null;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- audio ---------- */
+let actx=null,master=null,soundOn=true,audioStarted=false,lastTick=0;
+function startAudio(){
+  if(audioStarted)return;
+  try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    master=actx.createGain();master.gain.value=soundOn?0.5:0;master.connect(actx.destination);
+    const len=2*actx.sampleRate,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const noise=actx.createBufferSource();noise.buffer=buf;noise.loop=true;
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;
+    const wg=actx.createGain();wg.gain.value=0.05;
+    noise.connect(lp).connect(wg).connect(master);noise.start();
+    const lfo=actx.createOscillator(),lg=actx.createGain();lfo.frequency.value=0.07;lg.gain.value=0.025;
+    lfo.connect(lg).connect(wg.gain);lfo.start();
+    [110,164.81].forEach((f,i)=>{const o=actx.createOscillator();o.type='sine';o.frequency.value=f;o.detune.value=i*4;
+      const g=actx.createGain();g.gain.value=0.02;o.connect(g).connect(master);o.start();});
+    audioStarted=true;
+  }catch(e){}
+}
+function chime(freq,vol=0.16,dur=0.9){
+  if(!audioStarted||!soundOn||!actx)return;
+  const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+dur);
+  o.connect(g).connect(master);o.start();o.stop(actx.currentTime+dur);
+}
+const PENTA=[523.25,659.25,783.99,880,1046.5];
+
+/* ---------- helpers ---------- */
+function glowTexture(){
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,64,64);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function labelSprite(repo){
+  const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+  x.fillStyle='rgba(10,6,12,.88)';x.strokeStyle='rgba(255,215,0,.55)';x.lineWidth=3;
+  x.beginPath();x.roundRect(6,6,500,116,18);x.fill();x.stroke();
+  x.fillStyle='#EDE4D3';x.font='600 44px "IBM Plex Mono",monospace';x.textAlign='center';
+  x.fillText(repo.name.slice(0,14),256,58);
+  x.fillStyle='#FFD700';x.font='30px "IBM Plex Mono",monospace';
+  x.fillText(`★ ${repo.stars||0} · ${repo.language||'?'}`,256,102);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,transparent:true}));
+  s.scale.set(4.4,1.1,1);s.renderOrder=5;return s;
+}
+function disposeGroup(g){
+  if(!g)return;
+  g.traverse(o=>{
+    if(o.geometry)o.geometry.dispose();
+    if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];
+      ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}
+  });
+  scene.remove(g);
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400);}
+
+/* ---------- mundo ---------- */
+function buildWorld(seed){
+  disposeGroup(worldGroup);
+  banners=[];torches=[];crystals=[];rocks=[];orbiters=[];rayTargets=[];
+  const rng=mulberry32(seed);
+  worldGroup=new THREE.Group();towersGroup=new THREE.Group();labelsGroup=new THREE.Group();
+  worldGroup.add(towersGroup);scene.add(worldGroup);scene.add(labelsGroup);
+
+  const stone=new THREE.MeshStandardMaterial({color:0x3A2433,roughness:0.92,metalness:0.05});
+  const stoneDark=new THREE.MeshStandardMaterial({color:0x241019,roughness:0.95});
+  const gold=new THREE.MeshStandardMaterial({color:0x8B6914,emissive:0xFFD700,emissiveIntensity:0.7,roughness:0.35,metalness:0.8});
+  const winMat=new THREE.MeshStandardMaterial({color:0x000000,emissive:0xFFC966,emissiveIntensity:2.2});
+  const roofCrimson=new THREE.MeshStandardMaterial({color:0xDC143C,emissive:0x7A061D,emissiveIntensity:0.4,roughness:0.55});
+  const roofMats={};
+  const roofFor=lang=>{const c=LANG_COLORS[lang]??0xDC143C;
+    if(!roofMats[c])roofMats[c]=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0.28,roughness:0.55});
+    return roofMats[c];};
+
+  // Isla
+  const topGeo=new THREE.CircleGeometry(11,48);topGeo.rotateX(-Math.PI/2);
+  const tp=topGeo.attributes.position;
+  for(let i=0;i<tp.count;i++)tp.setY(i,tp.getY(i)+(rng()-0.5)*0.3);
+  topGeo.computeVertexNormals();
+  const top=new THREE.Mesh(topGeo,new THREE.MeshStandardMaterial({color:0x2A1019,roughness:0.95}));
+  top.receiveShadow=true;worldGroup.add(top);
+  const prof=[[11.4,-0.2],[10.6,-1.2],[9.2,-2.0],[8.4,-3.1],[6.6,-3.8],[5.2,-5],[3.4,-5.6],[1.8,-6.6],[0.02,-7.4]]
+    .map(([x,y])=>new THREE.Vector2(Math.max(0.02,x+(rng()-0.5)*0.8),y));
+  const under=new THREE.Mesh(new THREE.LatheGeometry(prof,22),
+    new THREE.MeshStandardMaterial({color:0x170A10,roughness:1,flatShading:true}));
+  worldGroup.add(under);
+  const rimT=new THREE.Mesh(new THREE.TorusGeometry(11.05,0.1,8,64),gold);
+  rimT.rotation.x=Math.PI/2;rimT.position.y=0.05;worldGroup.add(rimT);
+  const path=new THREE.Mesh(new THREE.TorusGeometry(6.9,0.05,6,64),
+    new THREE.MeshStandardMaterial({color:0x6B4A12,emissive:0xFFD700,emissiveIntensity:0.25}));
+  path.rotation.x=Math.PI/2;path.position.y=0.08;worldGroup.add(path);
+
+  const addWin=(parent,x,y,z,w,h,ry=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),winMat);
+    m.position.set(x,y,z);m.rotation.y=ry;parent.add(m);};
+  const addBanner=(parent,x,y,z,scale=1)=>{
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.3*scale),gold);
+    pole.position.set(x,y+0.65*scale,z);parent.add(pole);
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1*scale),gold);
+    arm.rotation.z=Math.PI/2;arm.position.set(x+0.45*scale,y+1.25*scale,z);parent.add(arm);
+    const g=new THREE.PlaneGeometry(0.85*scale,1.4*scale,4,8);g.translate(0,-0.7*scale,0);
+    const b=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xB01030,emissive:0x7A061D,emissiveIntensity:0.35,side:THREE.DoubleSide,roughness:0.8}));
+    b.position.set(x+0.45*scale,y+1.25*scale,z);parent.add(b);
+    banners.push({mesh:b,base:g.attributes.position.array.slice(),ph:rng()*6.28,len:1.4*scale});
+  };
+
+  // Fortaleza central
+  const keep=new THREE.Group();worldGroup.add(keep);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(4.6,5,4.6),stone);base.position.y=2.5;
+  base.castShadow=base.receiveShadow=true;keep.add(base);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.6,0.55),stone);
+    m.position.set(Math.cos(a)*2.05,5.3,Math.sin(a)*2.05);m.castShadow=true;keep.add(m);}
+  const upper=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.4,2.6),stone);upper.position.y=6.7;upper.castShadow=true;keep.add(upper);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.3,2.6,4),roofCrimson);
+  roof.rotation.y=Math.PI/4;roof.position.y=9.7;roof.castShadow=true;keep.add(roof);
+  const finial=new THREE.Mesh(new THREE.SphereGeometry(0.18,12,12),gold);finial.position.y=11.15;keep.add(finial);
+  addBanner(keep,0,11.1,0,1);
+  addWin(keep,0,6.9,1.32,0.6,1.1);addWin(keep,0,3.1,2.32,0.55,1);
+  addWin(keep,2.32,3.1,0,0.55,1,Math.PI/2);addWin(keep,-2.32,3.1,0,0.55,1,-Math.PI/2);
+  const gate=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.2),new THREE.MeshStandardMaterial({color:0x0A0508,roughness:1}));
+  gate.position.set(0,1.1,2.33);keep.add(gate);
+  [[-3.4,2.2],[3.4,2.2],[-3.4,-2.2],[3.4,-2.2]].forEach(([x,z],i)=>{
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1,4,8),stone);t.position.set(x,2,z);t.castShadow=true;keep.add(t);
+    const r=new THREE.Mesh(new THREE.ConeGeometry(1.25,1.5,8),roofCrimson);r.position.set(x,4.75,z);r.castShadow=true;keep.add(r);
+    addWin(keep,x,2.6,z+(z>0?0.95:-0.95),0.4,0.7,z>0?0:Math.PI);
+    if(i<2)addBanner(keep,x,5.4,z,0.6);
+  });
+  [[-1.3,2.9],[1.3,2.9]].forEach(([x,z],i)=>{
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,1.6),stoneDark);pole.position.set(x,0.8,z);keep.add(pole);
+    const flame=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,8),new THREE.MeshBasicMaterial({color:0xFFB347}));
+    flame.position.set(x,1.72,z);keep.add(flame);
+    const l=new THREE.PointLight(0xFF9A3D,7,13,2);l.position.set(x,1.9,z);keep.add(l);
+    torches.push({light:l,flame,base:7,ph:i*2.1});
+  });
+  const underLight=new THREE.PointLight(0xFF2A55,6,20,2);underLight.position.set(0,-4,0);worldGroup.add(underLight);
+  torches.push({light:underLight,flame:null,base:6,ph:4});
+
+  // Torres-repositorio
+  const repos=data.repos.slice(0,8);
+  repos.forEach((repo,i)=>{
+    const a=i/repos.length*Math.PI*2+rng()*0.5;
+    const rad=6.4+rng()*2.2, x=Math.cos(a)*rad, z=Math.sin(a)*rad;
+    const h=2.4+Math.min(4.2,(repo.size||0)/900)+(repo.stars||0)*0.3;
+    const r=0.85+rng()*0.3;
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-a+Math.PI/2;towersGroup.add(g);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(r*0.9,r,h,7),stone);
+    body.position.y=h/2;body.castShadow=body.receiveShadow=true;g.add(body);
+    const rf=new THREE.Mesh(new THREE.ConeGeometry(r*1.4,1.5,7),roofFor(repo.language));
+    rf.position.y=h+0.75;rf.castShadow=true;g.add(rf);
+    const fin=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),gold);fin.position.y=h+1.55;g.add(fin);
+    addWin(g,0,h*0.55,r*0.93,0.4,0.7);addWin(g,0,h*0.8,r*0.9,0.32,0.5);
+    const label=labelSprite(repo);label.position.set(x,h+2.4,z);label.userData.baseY=h+2.4;labelsGroup.add(label);
+    body.userData.tower={group:g,repo,h,x,z};rf.userData.tower=body.userData.tower;
+    rayTargets.push(body,rf);
+    const ns=Math.min(repo.stars||0,5);
+    for(let s=0;s<ns;s++){
+      const o=new THREE.Mesh(new THREE.OctahedronGeometry(0.14),
+        new THREE.MeshStandardMaterial({color:0x8B6914,emissive:0xFFD700,emissiveIntensity:2}));
+      g.add(o);orbiters.push({mesh:o,cy:h+1.6,r:0.9+s*0.14,ph:rng()*6.28,sp:0.6+rng()*0.6});
     }
+  });
 
-    document.getElementById("title").textContent = `${data.user} // ${data.biome} [${data.language}]`;
-    document.getElementById("stats").textContent =
-      `Repos: ${data.repos.length} · ★ ${data.total_stars} · Issues: ${data.open_issues} · PRs: ${data.open_prs} · ${data.weather}`;
+  // Cristales bajo la isla
+  for(let i=0;i<6;i++){
+    const a=rng()*Math.PI*2,rad=3+rng()*5;
+    const c=new THREE.Mesh(new THREE.OctahedronGeometry(0.4+rng()*0.5),
+      new THREE.MeshStandardMaterial({color:0x1C0F18,emissive:i%2?0xFFD700:0xFF2A55,emissiveIntensity:1.7,roughness:0.3}));
+    c.position.set(Math.cos(a)*rad,-2-rng()*4,Math.sin(a)*rad);
+    c.rotation.set(rng()*3,rng()*3,rng()*3);worldGroup.add(c);
+    crystals.push({mesh:c,ph:rng()*6.28,base:c.scale.x});
+  }
+  // Rocas flotantes
+  for(let i=0;i<6;i++){
+    const a=rng()*Math.PI*2,rad=13+rng()*4;
+    const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.5+rng()*0.6),
+      new THREE.MeshStandardMaterial({color:0x241019,roughness:1,flatShading:true}));
+    r.position.set(Math.cos(a)*rad,-1-rng()*4,Math.sin(a)*rad);
+    r.rotation.set(rng()*3,rng()*3,rng()*3);worldGroup.add(r);
+    rocks.push({mesh:r,y:r.position.y,ph:rng()*6.28});
+  }
+  // Anillo de runas
+  runeRing=new THREE.Group();runeRing.position.y=6.4;runeRing.rotation.x=0.3;worldGroup.add(runeRing);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(5.6,0.05,8,72),
+    new THREE.MeshStandardMaterial({color:0x8B6914,emissive:0xFFD700,emissiveIntensity:1.2}));
+  ring.rotation.x=Math.PI/2;runeRing.add(ring);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+    const ru=new THREE.Mesh(new THREE.OctahedronGeometry(0.13),
+      new THREE.MeshStandardMaterial({color:0x1C0F18,emissive:0xFFD700,emissiveIntensity:2}));
+    ru.position.set(Math.cos(a)*5.6,0,Math.sin(a)*5.6);runeRing.add(ru);}
 
-    const repos = data.repos.slice(0, 9);
-    const radius = 6.2;
-    repos.forEach((repo, i) => {
-      const angle = (i / Math.max(repos.length, 1)) * Math.PI * 2;
-      const h = Math.min(9, Math.max(2.2, 2.2 + repo.stars * 1.1 + (repo.size || 0) / 900));
+  applyHeight(state.height);applyWire(state.wire);
+  labelsGroup.visible=state.labels;
+  renderer.shadowMap.needsUpdate=true;
+}
 
-      const tower = new THREE.Mesh(
-        new THREE.BoxGeometry(1.8, h, 1.8),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
-      );
-      tower.position.set(Math.cos(angle) * radius, h / 2, Math.sin(angle) * radius);
-      scene.add(tower);
+/* ---------- cielo ---------- */
+function makeSky(){
+  const uni={uTime:{value:0},uAurora:{value:0.8},uFlash:{value:0},
+    uTop:{value:new THREE.Color(0x05060B)},uMid:{value:new THREE.Color(0x140714)},uBot:{value:new THREE.Color(0x3A0F1E)},
+    uMoonDir:{value:new THREE.Vector3(0.55,0.42,-0.72).normalize()}};
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:uni,
+    vertexShader:`varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+      varying vec3 vPos;uniform float uTime,uAurora,uFlash;uniform vec3 uTop,uMid,uBot,uMoonDir;
+      float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+      void main(){
+        vec3 d=normalize(vPos);float h=d.y*.5+.5;
+        vec3 col=mix(uBot,uMid,smoothstep(0.,.45,h));col=mix(col,uTop,smoothstep(.45,1.,h));
+        vec3 g=floor(d*160.);float s=hash(g);
+        if(s>.9975){float tw=.5+.5*sin(uTime*2.+s*90.);col+=vec3(1.,.95,.85)*tw*smoothstep(.9975,1.,s)*1.2;}
+        float band=sin(d.x*4.+uTime*.25+sin(d.z*3.+uTime*.15)*1.5);
+        float mask=smoothstep(.05,.3,d.y)*smoothstep(.75,.35,d.y);
+        float a=pow(max(band,0.),3.)*mask*uAurora;
+        vec3 aur=mix(vec3(1.,.16,.33),vec3(1.,.84,0.),.5+.5*sin(d.x*2.+uTime*.1));
+        col+=aur*a*.35;
+        float md=dot(d,uMoonDir);
+        float disc=smoothstep(.9986,.9992,md);
+        float ring=smoothstep(.9975,.9986,md)*(1.-disc);
+        col=mix(col,vec3(.04,.015,.03),disc);
+        col+=vec3(1.,.2,.3)*ring*1.6;
+        col+=vec3(1.,.3,.25)*pow(max(md,0.),180.)*.35;
+        col+=vec3(.9,.85,1.)*uFlash*.6;
+        gl_FragColor=vec4(col,1.);
+      }`});
+  sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,24),mat);scene.add(sky);
+}
 
-      const roof = new THREE.Mesh(
-        new THREE.ConeGeometry(1.55, 1.8, 4),
-        new THREE.MeshStandardMaterial({ color: 0xdc143c, roughness: 0.35, metalness: 0.6 })
-      );
-      roof.rotation.y = Math.PI / 4;
-      roof.position.set(tower.position.x, h + 0.9, tower.position.z);
-      scene.add(roof);
-    });
+/* ---------- partículas ---------- */
+function makeParticles(tex){
+  const N=600;fliesBase=new Float32Array(N*3);fliesPhase=new Float32Array(N);
+  const pos=new Float32Array(N*3),col=new Float32Array(N*3);
+  const rng=mulberry32(7);
+  const cGold=new THREE.Color(0xFFD700),cRed=new THREE.Color(0xFF4D6D);
+  for(let i=0;i<N;i++){
+    const a=rng()*Math.PI*2,rad=3.5+rng()*9;
+    fliesBase[i*3]=Math.cos(a)*rad;fliesBase[i*3+1]=0.5+rng()*9;fliesBase[i*3+2]=Math.sin(a)*rad;
+    fliesPhase[i]=rng()*6.28;
+    const c=rng()>0.35?cGold:cRed;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+  }
+  pos.set(fliesBase);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.setDrawRange(0,state.flies);
+  fireflies=new THREE.Points(g,new THREE.PointsMaterial({size:0.32,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(fireflies);
 
-    addEventListener("resize", () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
+  const RN=900;rainPos=new Float32Array(RN*3);
+  for(let i=0;i<RN;i++){rainPos[i*3]=(rng()-0.5)*34;rainPos[i*3+1]=rng()*24;rainPos[i*3+2]=(rng()-0.5)*34;}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rainPos,3).setUsage(THREE.DynamicDrawUsage));
+  rain=new THREE.Points(rg,new THREE.PointsMaterial({size:0.13,color:0xFF8AA0,map:tex,transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+  rain.visible=false;scene.add(rain);
 
-    (function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    })();
-  </script>
+  const SN=700;snowPos=new Float32Array(SN*3);snowPhase=new Float32Array(SN);
+  for(let i=0;i<SN;i++){snowPos[i*3]=(rng()-0.5)*34;snowPos[i*3+1]=rng()*24;snowPos[i*3+2]=(rng()-0.5)*34;snowPhase[i]=rng()*6.28;}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(snowPos,3).setUsage(THREE.DynamicDrawUsage));
+  snow=new THREE.Points(sg,new THREE.PointsMaterial({size:0.22,color:0xF8FAFC,map:tex,transparent:true,opacity:0.85,depthWrite:false}));
+  snow.visible=false;scene.add(snow);
+}
+
+/* ---------- aplicación de estado ---------- */
+function applyEnv(name){
+  const e=ENVS[name];state.env=name;
+  sky.material.uniforms.uTop.value.setHex(e.top);
+  sky.material.uniforms.uMid.value.setHex(e.mid);
+  sky.material.uniforms.uBot.value.setHex(e.bot);
+  sky.material.uniforms.uAurora.value=e.aurora;
+  scene.fog.color.setHex(e.fog);renderer.setClearColor(e.fog);
+  key.color.setHex(e.key);key.intensity=e.keyI;
+  rim.color.setHex(e.rim);rim.intensity=e.rimI;
+  hemi.intensity=e.hemiI;
+}
+function applyWeather(w){
+  state.weather=w;
+  rain.visible=(w==='lluvia'||w==='tormenta');
+  snow.visible=(w==='nieve');
+  if(w==='tormenta')nextFlash=clock.elapsedTime+2+Math.random()*4;
+}
+function applyHeight(v){
+  state.height=v;towersGroup.scale.y=v;
+  labelsGroup.children.forEach(l=>l.position.y=l.userData.baseY*v);
+  renderer.shadowMap.needsUpdate=true;
+}
+function applyWire(v){
+  state.wire=v;
+  worldGroup.traverse(o=>{if(o.isMesh&&o.material&&'wireframe'in o.material)o.material.wireframe=v;});
+}
+function applyQuality(q){
+  state.quality=q;const Q=QUALITY[q];
+  const pr=Math.min(devicePixelRatio||1,Q.pr);
+  renderer.setPixelRatio(pr);composer.setPixelRatio(pr);
+  bloomPass.enabled=Q.bloom;
+  renderer.shadowMap.enabled=Q.shadow;
+  scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.needsUpdate=true);}});
+  renderer.shadowMap.needsUpdate=true;
+  onResize();
+}
+function onResize(){
+  const w=innerWidth,h=innerHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  renderer.setSize(w,h);composer.setSize(w,h);
+}
+
+/* ---------- datos ---------- */
+async function loadData(){
+  try{
+    const c=new AbortController();const to=setTimeout(()=>c.abort(),4000);
+    const r=await fetch('world_data.json',{signal:c.signal});clearTimeout(to);
+    if(!r.ok)throw new Error('http');
+    const j=await r.json();
+    if(!j.repos||!j.repos.length)throw new Error('vacío');
+    return {live:true,...j};
+  }catch(e){return {live:false,...FALLBACK};}
+}
+
+/* ---------- interacción ---------- */
+function bindUI(){
+  const range=(id,out,fmt,fn)=>{const el=$(id);el.addEventListener('input',()=>{const v=parseFloat(el.value);$(out).textContent=fmt(v);fn(v);});};
+  range('ctlFog','oFog',v=>Math.round(v/0.045*100)+'%',v=>{state.fog=v;scene.fog.density=v;});
+  range('ctlFlies','oFlies',v=>v,v=>{state.flies=v;fireflies.geometry.setDrawRange(0,v);});
+  range('ctlBloom','oBloom',v=>v.toFixed(2),v=>{state.bloom=v;bloomPass.strength=v;});
+  range('ctlHeight','oHeight',v=>v.toFixed(1)+'×',v=>applyHeight(v));
+  range('ctlSpeed','oSpeed',v=>v.toFixed(1),v=>{state.speed=v;controls.autoRotateSpeed=v;});
+  $('ctlEnv').addEventListener('change',e=>applyEnv(e.target.value));
+  $('ctlWeather').addEventListener('change',e=>applyWeather(e.target.value));
+  $('ctlQuality').addEventListener('change',e=>applyQuality(e.target.value));
+  $('ctlAuto').addEventListener('change',e=>{state.auto=e.target.checked;controls.autoRotate=e.target.checked;});
+  $('ctlLabels').addEventListener('change',e=>{state.labels=e.target.checked;labelsGroup.visible=e.target.checked;});
+  $('ctlWire').addEventListener('change',e=>applyWire(e.target.checked));
+  $('btnReset').addEventListener('click',()=>{
+    Object.assign(state,DEF);state.seed=90210;
+    $('ctlEnv').value=DEF.env;$('ctlWeather').value=DEF.weather;$('ctlQuality').value=DEF.quality;
+    $('ctlFog').value=DEF.fog;$('oFog').textContent='45%';
+    $('ctlFlies').value=DEF.flies;$('oFlies').textContent=DEF.flies;
+    $('ctlBloom').value=DEF.bloom;$('oBloom').textContent='0.90';
+    $('ctlHeight').value=DEF.height;$('oHeight').textContent='1.0×';
+    $('ctlSpeed').value=DEF.speed;$('oSpeed').textContent='0.5';
+    $('ctlAuto').checked=true;$('ctlLabels').checked=true;$('ctlWire').checked=false;
+    scene.fog.density=DEF.fog;fireflies.geometry.setDrawRange(0,DEF.flies);bloomPass.strength=DEF.bloom;
+    controls.autoRotate=true;controls.autoRotateSpeed=DEF.speed;
+    applyEnv(DEF.env);applyWeather(DEF.weather);applyQuality(DEF.quality);
+    buildWorld(state.seed);
+    camera.position.set(13,11.5,19.5);controls.target.set(0,5,0);
+    closeDrawer();toast('↺ Reino restaurado');chime(523.25);
+  });
+  $('btnRandom').addEventListener('click',()=>{
+    state.seed=(Math.random()*1e9)|0;buildWorld(state.seed);
+    toast('🎲 Reino reforjado con nueva semilla');chime(783.99);
+  });
+  $('btnExport').addEventListener('click',()=>{
+    composer.render();
+    const a=document.createElement('a');a.download='reino-carmesi.png';
+    a.href=renderer.domElement.toDataURL('image/png');a.click();
+    toast('📸 Retrato del reino exportado');chime(880);
+  });
+  $('soundBtn').addEventListener('click',()=>{
+    soundOn=!soundOn;startAudio();
+    if(master)master.gain.linearRampToValueAtTime(soundOn?0.5:0,actx.currentTime+0.3);
+    $('soundBtn').innerHTML=(soundOn?'🔊':'🔇')+'<span class="label">SONIDO</span>';
+    $('soundBtn').classList.toggle('on',soundOn);
+  });
+  $('fsBtn').addEventListener('click',()=>{
+    try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}
+  });
+  $('drawerClose').addEventListener('click',closeDrawer);
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape')closeDrawer();
+    if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('ctlAuto').checked=!$('ctlAuto').checked;$('ctlAuto').dispatchEvent(new Event('change'));}
+  });
+  addEventListener('pointerdown',()=>{startAudio();if(actx&&actx.state==='suspended')actx.resume();entrance=null;focusTween=null;},{passive:true});
+  const cv=renderer.domElement;
+  cv.addEventListener('pointermove',e=>{
+    pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
+    pointerClient={x:e.clientX,y:e.clientY};
+  });
+  cv.addEventListener('pointerdown',e=>{downPos={x:e.clientX,y:e.clientY};});
+  cv.addEventListener('pointerup',e=>{
+    if(!downPos)return;
+    const moved=Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y);downPos=null;
+    if(moved<6&&hovered)selectTower(hovered.userData.tower);
+  });
+  cv.addEventListener('pointerleave',()=>{pointer.set(-9,-9);});
+  addEventListener('resize',onResize);
+}
+function selectTower(t){
+  selected=t;const r=t.repo;
+  $('dName').textContent=r.name;
+  $('dLang').textContent=r.language||'—';
+  $('dLang').style.color='#'+(LANG_COLORS[r.language]??0xDC143C).toString(16).padStart(6,'0');
+  $('dDesc').textContent=r.description||'Una torre del reino, forjada en código.';
+  $('dStars').textContent='★ '+(r.stars||0);
+  $('dSize').textContent=(r.size||0).toLocaleString('es');
+  $('dHeight').textContent=(t.h*state.height).toFixed(1)+' m';
+  $('dPush').textContent=r.pushed_at?new Date(r.pushed_at).toLocaleDateString('es-ES',{day:'2-digit',month:'short'}):'—';
+  $('dUrl').href=r.url||'https://github.com/CrimsonKnight90';
+  $('drawer').classList.add('open');
+  focusTween={from:controls.target.clone(),to:new THREE.Vector3(t.x,t.h*state.height*0.6,t.z),start:clock.elapsedTime,dur:0.9};
+  chime(PENTA[data.repos.indexOf(r)%PENTA.length]||659.25);
+}
+function closeDrawer(){$('drawer').classList.remove('open');selected=null;}
+function updateHover(){
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(rayTargets,false);
+  const hit=hits.length?hits[0].object:null;
+  if(hit!==hovered){
+    if(hovered)hovered.userData.tower.group.scale.setScalar(1);
+    hovered=hit;
+    if(hovered){
+      hovered.userData.tower.group.scale.setScalar(1.05);
+      const r=hovered.userData.tower.repo;
+      $('tooltip').innerHTML=`<b>${r.name}</b><span>★ ${r.stars||0} · ${r.language||'?'} · clic para inspeccionar</span>`;
+      $('tooltip').style.display='block';
+      renderer.domElement.style.cursor='pointer';
+      const now=performance.now();
+      if(now-lastTick>140){chime(660,0.035,0.12);lastTick=now;}
+    }else{
+      $('tooltip').style.display='none';
+      renderer.domElement.style.cursor='grab';
+    }
+  }
+  if(hovered){
+    const tt=$('tooltip');
+    tt.style.left=clamp(pointerClient.x+14,8,innerWidth-240)+'px';
+    tt.style.top=clamp(pointerClient.y+12,8,innerHeight-70)+'px';
+  }
+}
+
+/* ---------- bucle ---------- */
+function animate(){
+  rafId=requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+
+  if(entrance){
+    const k=clamp((t-entrance.start)/entrance.dur,0,1);
+    camera.position.lerpVectors(entrance.from,entrance.to,easeOut(k));
+    if(k>=1){entrance=null;controls.autoRotate=state.auto;}
+  }
+  if(focusTween){
+    const k=clamp((t-focusTween.start)/focusTween.dur,0,1);
+    controls.target.lerpVectors(focusTween.from,focusTween.to,easeOut(k));
+    if(k>=1)focusTween=null;
+  }
+  controls.update();
+  updateHover();
+
+  sky.material.uniforms.uTime.value=t;
+  sky.material.uniforms.uFlash.value=flash;
+  if(state.weather==='tormenta'&&t>nextFlash){flash=1;nextFlash=t+4+Math.random()*8;chime(196,0.1,1.4);}
+  flash*=Math.pow(0.02,dt);if(flash<0.01)flash=0;
+  hemi.intensity=ENVS[state.env].hemiI+flash*1.6;
+
+  torches.forEach(o=>{const f=o.base+Math.sin(t*13+o.ph)*0.9+Math.sin(t*29+o.ph*2)*0.5;
+    o.light.intensity=f;if(o.flame)o.flame.scale.setScalar(0.85+f/o.base*0.25);});
+  crystals.forEach(c=>{const s=1+Math.sin(t*1.6+c.ph)*0.14;c.mesh.scale.setScalar(s);
+    c.mesh.material.emissiveIntensity=1.4+Math.sin(t*1.6+c.ph)*0.5;});
+  rocks.forEach(r=>{r.mesh.position.y=r.y+Math.sin(t*0.7+r.ph)*0.5;r.mesh.rotation.y+=dt*0.1;});
+  orbiters.forEach(o=>{o.mesh.position.set(Math.cos(t*o.sp+o.ph)*o.r,o.cy+Math.sin(t*1.3+o.ph)*0.15,Math.sin(t*o.sp+o.ph)*o.r);
+    o.mesh.rotation.y+=dt*2;});
+  if(runeRing)runeRing.rotation.y+=dt*0.25;
+  banners.forEach(b=>{
+    const p=b.mesh.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const y=b.base[i*3+1],f=clamp(-y/b.len,0,1);
+      p.setZ(i,Math.sin(t*2.2+b.ph+y*2.5)*0.12*f);
+      p.setX(i,b.base[i*3]+Math.sin(t*1.7+b.ph)*0.03*f);
+    }
+    p.needsUpdate=true;
+  });
+  fogSprites.forEach((s,i)=>{const a=t*0.02+i/fogSprites.length*Math.PI*2;
+    s.position.set(Math.cos(a)*11,-1.4+Math.sin(t*0.3+i)*0.3,Math.sin(a)*11);});
+
+  const fp=fireflies.geometry.attributes.position;
+  for(let i=0;i<state.flies;i++){
+    const ph=fliesPhase[i];
+    fp.array[i*3]=fliesBase[i*3]+Math.sin(t*0.5+ph)*0.6;
+    fp.array[i*3+1]=fliesBase[i*3+1]+Math.sin(t*0.8+ph*2)*0.5;
+    fp.array[i*3+2]=fliesBase[i*3+2]+Math.cos(t*0.4+ph)*0.6;
+  }
+  fp.needsUpdate=true;
+  if(rain.visible){
+    for(let i=0;i<rainPos.length;i+=3){rainPos[i+1]-=dt*15;if(rainPos[i+1]<-1)rainPos[i+1]=23;}
+    rain.geometry.attributes.position.needsUpdate=true;
+  }
+  if(snow.visible){
+    for(let i=0;i<snowPos.length;i+=3){
+      snowPos[i+1]-=dt*1.7;snowPos[i]+=Math.sin(t+snowPhase[i/3])*dt*0.6;
+      if(snowPos[i+1]<-1)snowPos[i+1]=23;
+    }
+    snow.geometry.attributes.position.needsUpdate=true;
+  }
+  composer.render();
+  if(!booted){booted=true;window.__gwBooted=true;finishBoot();}
+}
+
+/* ---------- arranque ---------- */
+function setBoot(p,msg){$('bootBar').style.width=p+'%';$('bootMsg').textContent=msg;}
+const frame=()=>new Promise(r=>setTimeout(r,50));
+function finishBoot(){
+  setTimeout(()=>{
+    $('boot').classList.add('gone');
+    document.body.classList.add('ready');
+    $('hudXp').style.width=(data.xp||0)+'%';
+    setTimeout(()=>$('hint').classList.add('fade'),9000);
+  },500);
+}
+function showFallback(){
+  $('boot').classList.add('gone');
+  $('fallback').classList.add('show');
+}
+async function init(){
+  setBoot(8,'Invocando datos del reino…');await frame();
+  data=await loadData();
+  $('hudLvl').textContent='NV '+(data.level||1);
+  $('hudSub').textContent=(data.user||'CrimsonKnight90').toUpperCase()+' · '+String(data.biome||'').toUpperCase();
+  $('dataBadgeTxt').textContent=data.live?'EN VIVO':'DEMO';
+  $('dataBadge').classList.toggle('live',!!data.live);
+
+  setBoot(25,'Encendiendo la luna de sangre…');await frame();
+  const canvas=$('scene');
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x160812,state.fog);
+  camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,800);
+  camera.position.set(30,26,44);
+  controls=new OrbitControls(camera,canvas);
+  controls.enableDamping=true;controls.dampingFactor=0.06;controls.enablePan=false;
+  controls.minDistance=12;controls.maxDistance=70;
+  controls.minPolarAngle=0.3;controls.maxPolarAngle=1.95;
+  controls.target.set(0,5,0);
+  controls.autoRotate=false;controls.autoRotateSpeed=state.speed;
+  canvas.style.cursor='grab';
+  clock=new THREE.Clock();
+
+  hemi=new THREE.HemisphereLight(0x2A1220,0x0A0508,0.5);scene.add(hemi);
+  key=new THREE.DirectionalLight(0xFFD9A0,1.15);key.position.set(18,26,10);
+  key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left=key.shadow.camera.bottom=-18;
+  key.shadow.camera.right=key.shadow.camera.top=18;
+  key.shadow.camera.near=4;key.shadow.camera.far=70;key.shadow.bias=-0.0005;
+  scene.add(key,key.target);
+  rim=new THREE.DirectionalLight(0xFF2A55,0.9);rim.position.set(-16,10,-20);scene.add(rim);
+  makeSky();
+
+  setBoot(50,'Forjando torres e isla flotante…');await frame();
+  const tex=glowTexture();
+  makeParticles(tex);
+  // rayos de luna y niebla baja
+  const dir=new THREE.Vector3(0.55,0.42,-0.72).normalize();
+  for(let i=0;i<3;i++){
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(6+i*2,46,16,1,true),
+      new THREE.MeshBasicMaterial({color:0xFF4D6D,transparent:true,opacity:0.04,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+    cone.position.copy(dir.clone().multiplyScalar(26)).add(new THREE.Vector3(i*3-3,0,i*2-2));
+    scene.add(cone);godRays.push(cone);
+  }
+  for(let i=0;i<5;i++){
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x2A1220,transparent:true,opacity:0.16,depthWrite:false}));
+    s.scale.set(18,7,1);scene.add(s);fogSprites.push(s);
+  }
+  buildWorld(state.seed);
+
+  setBoot(75,'Encendiendo antorchas y cristales…');await frame();
+  composer=new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene,camera));
+  bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),state.bloom,0.55,0.72);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+
+  applyEnv(state.env);
+  const wmap={SNOW:'nieve',RAIN:'lluvia',STARLIGHT:'despejado',SUNNY:'despejado'};
+  const w=wmap[data.weather]||'despejado';
+  $('ctlWeather').value=w;applyWeather(w);
+  applyQuality(state.quality);
+  bindUI();
+
+  setBoot(92,'Abriendo el portal…');await frame();
+  if(reduceMotion){camera.position.set(13,11.5,19.5);controls.autoRotate=false;state.auto=false;$('ctlAuto').checked=false;}
+  else entrance={from:camera.position.clone(),to:new THREE.Vector3(13,11.5,19.5),start:0,dur:2.4};
+  setBoot(100,'¡Bienvenido al reino!');
+  animate();
+}
+setTimeout(()=>{if(!window.__gwBooted)showFallback();},15000);
+init().catch(e=>{console.error('[gitworld]',e);showFallback();});
+</script>
 </body>
 </html>
