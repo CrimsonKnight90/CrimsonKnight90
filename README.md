@@ -1,16 +1,16 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:DC143C,50:8B0000,100:0D1117&height=220&section=header&text=CrimsonKnight90&fontSize=60&fontColor=FFD700&animation=fadeIn&fontAlignY=38&desc=Ingeniero%20en%20Inform%C3%A1tica%20%7C%20Cuba&descSize=18&descAlignY=60"/>
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:DC143C,50:8B0000,100:0D1117&height=220&section=header&text=CrimsonKnight90&fontSize=60&fontColor=FFD700&animation=fadeIn&fontAlignY=38&desc=Ingeniero%20en%20Inform%C3%A1tica&descSize=18&descAlignY=60"/>
 
 <a href="https://github.com/CrimsonKnight90">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=3500&pause=1000&color=DC143C&center=true&vCenter=true&width=650&lines=Ingeniero+en+Inform%C3%A1tica+%F0%9F%92%BB;Python+Developer+%F0%9F%90%8D;Web+%2B+Automatizaci%C3%B3n+%2B+Bots+%F0%9F%A4%96;Desde+Cuba+para+el+mundo+%F0%9F%87%A8%F0%9F%87%BA" alt="Typing SVG"/>
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=3500&pause=1000&color=DC143C&center=true&vCenter=true&width=650&lines=Ingeniero+en+Inform%C3%A1tica+%F0%9F%92%BB;Python+Developer+%F0%9F%90%8D;Web+%2B+Automatizaci%C3%B3n+%2B+Bots+%F0%9F%A4%96;Convirtiendo+ideas+en+c%C3%B3digo+%E2%9A%A1" alt="Typing SVG"/>
 </a>
 
 <br/>
 
 <img src="https://komarev.com/ghpvc/?username=CrimsonKnight90&label=VISITAS&color=DC143C&style=for-the-badge"/>
 <a href="https://github.com/CrimsonKnight90?tab=followers"><img src="https://img.shields.io/github/followers/CrimsonKnight90?style=for-the-badge&logo=github&logoColor=FFD700&label=SEGUIDORES&color=DC143C&labelColor=0D1117"/></a>
-<img src="https://img.shields.io/badge/Ubicaci%C3%B3n-Cuba%20%F0%9F%87%A8%F0%9F%87%BA-DC143C?style=for-the-badge&labelColor=0D1117"/>
+<img src="https://img.shields.io/badge/FOCUS-PYTHON-DC143C?style=for-the-badge&labelColor=0D1117&logo=python&logoColor=FFD700"/>
 <img src="https://img.shields.io/badge/OPEN_TO_COLLABORATE-FFD700?style=for-the-badge&labelColor=0D1117"/>
 
 </div>
@@ -21,7 +21,7 @@
 
 <img align="right" width="360" src="https://media.giphy.com/media/qgQUggAC3Pfv687qPC/giphy.gif"/>
 
-- ⚔️ **Ingeniero en Informática** construyendo desde **Cuba** 🇨🇺
+- ⚔️ **Ingeniero en Informática**
 - 🐍 Mi arma principal: **Python** — con **C++** en la reserva
 - 🤖 Creo **bots de WhatsApp** y automatizo todo lo repetible
 - 🌐 Desarrollo web: mira mi proyecto **inventario_web**
@@ -92,11 +92,6 @@
 <div align="center">
 
 > *"El código es mi espada; la constancia, mi armadura."* ⚔️
-
-<!-- Cuando tengas redes, descomenta y edita:
-<a href="mailto:tu@email.com"><img src="https://img.shields.io/badge/Email-DC143C?style=for-the-badge&logo=gmail&logoColor=white"/></a>
-<a href="https://t.me/tu_usuario"><img src="https://img.shields.io/badge/Telegram-DC143C?style=for-the-badge&logo=telegram&logoColor=white"/></a>
--->
 
 <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0D1117,100:DC143C&height=140&section=footer"/>
 
