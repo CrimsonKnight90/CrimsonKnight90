@@ -18,7 +18,7 @@ jobs:
           github_user_name: CrimsonKnight90
           outputs: |
             dist/github-contribution-grid-snake.svg?color_snake=%23DC143C
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=%23FFD700&color_dots=%23161B22,%233D1220,%237A1F33,%23B32645,%23DC143C
+                        dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=%23FFD700&color_dots=%23161B22,%235C1626,%2393203C,%23C92A4E,%23FF4D6D
       - uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output

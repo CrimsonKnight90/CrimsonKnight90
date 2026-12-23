@@ -1,9 +1,9 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:DC143C,50:8B0000,100:0D1117&height=220&section=header&text=CrimsonKnight90&fontSize=60&fontColor=FFD700&animation=fadeIn&fontAlignY=38&desc=Ingeniero%20en%20Inform%C3%A1tica&descSize=18&descAlignY=60"/>
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:DC143C,50:8B0000,100:0D1117&height=220&section=header&text=CrimsonKnight90&fontSize=60&fontColor=FFD700&animation=fadeIn&fontAlignY=38"/>
 
 <a href="https://github.com/CrimsonKnight90">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=3500&pause=1000&color=DC143C&center=true&vCenter=true&width=650&lines=Ingeniero+en+Inform%C3%A1tica+%F0%9F%92%BB;Python+Developer+%F0%9F%90%8D;Web+%2B+Automatizaci%C3%B3n+%2B+Bots+%F0%9F%A4%96;Convirtiendo+ideas+en+c%C3%B3digo+%E2%9A%A1" alt="Typing SVG"/>
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=3500&pause=1000&color=DC143C&center=true&vCenter=true&width=650&lines=Desarrollador+de+Software+%F0%9F%92%BB;Python+Developer+%F0%9F%90%8D;Web+%2B+Automatizaci%C3%B3n+%2B+Bots+%F0%9F%A4%96;Convirtiendo+ideas+en+c%C3%B3digo+%E2%9A%A1" alt="Typing SVG"/>
 </a>
 
 <br/>
@@ -57,18 +57,10 @@
 ## 📊 Estadísticas de batalla
 
 <div align="center">
-  <img height="180" src="https://github-readme-stats.vercel.app/api?username=CrimsonKnight90&show_icons=true&include_all_commits=true&rank_icon=github&locale=es&bg_color=0D1117&title_color=DC143C&icon_color=FFD700&text_color=C9D1D9&border_color=DC143C"/>
+  <img height="180" src="https://github-readme-stats.vercel.app/api?username=CrimsonKnight90&show_icons=true&rank_icon=github&locale=es&bg_color=0D1117&title_color=DC143C&icon_color=FFD700&text_color=C9D1D9&border_color=DC143C"/>
   <img height="180" src="https://streak-stats.demolab.com?user=CrimsonKnight90&locale=es&background=0D1117&border=DC143C&stroke=DC143C&ring=FFD700&fire=DC143C&currStreakNum=FFFFFF&sideNums=FFFFFF&currStreakLabel=FFD700&sideLabels=DC143C&dates=8B949E"/>
   <br/>
   <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=CrimsonKnight90&layout=compact&langs_count=8&locale=es&bg_color=0D1117&title_color=DC143C&text_color=C9D1D9&border_color=DC143C"/>
-</div>
-
----
-
-## 🏆 Trofeos
-
-<div align="center">
-  <img src="https://github-profile-trophy.vercel.app/?username=CrimsonKnight90&theme=darkhub&no-frame=true&no-bg=true&column=7&margin-w=8&rank=-?"/>
 </div>
 
 ---
@@ -83,8 +75,12 @@
   </picture>
 </div>
 
+---
+
+## 📈 Mi mapa de contribuciones
+
 <div align="center">
-  <img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=CrimsonKnight90&bg_color=0D1117&color=C9D1D9&title_color=DC143C&line=DC143C&point=FFD700&area=true&area_color=7A1F33&hide_border=true&custom_title=Historial%20de%20Contribuciones"/>
+  <img width="100%" src="https://ghchart.rshah.org/DC143C/CrimsonKnight90" alt="Gráfico de contribuciones"/>
 </div>
 
 ---
