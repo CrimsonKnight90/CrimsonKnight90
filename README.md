@@ -21,7 +21,7 @@
 
 <img align="right" width="360" src="https://media.giphy.com/media/qgQUggAC3Pfv687qPC/giphy.gif"/>
 
-- ⚔️ **Ingeniero en Informática**
+- ⚔️ **Desarrollador de Software**
 - 🐍 Mi arma principal: **Python** — con **C++** en la reserva
 - 🤖 Creo **bots de WhatsApp** y automatizo todo lo repetible
 - 🌐 Desarrollo web: mira mi proyecto **inventario_web**
@@ -65,22 +65,10 @@
 
 ---
 
-## 🐍 La serpiente devora mis contribuciones
+## 🌌 Contribuciones en 3D
 
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/output/github-contribution-grid-snake-dark.svg"/>
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/output/github-contribution-grid-snake.svg"/>
-    <img alt="Serpiente de contribuciones" src="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/output/github-contribution-grid-snake.svg"/>
-  </picture>
-</div>
-
----
-
-## 📈 Mi mapa de contribuciones
-
-<div align="center">
-  <img width="100%" src="https://ghchart.rshah.org/DC143C/CrimsonKnight90" alt="Gráfico de contribuciones"/>
+  <img src="https://raw.githubusercontent.com/CrimsonKnight90/CrimsonKnight90/main/profile-3d-contrib/profile-night-rainbow.svg" width="100%"/>
 </div>
 
 ---
