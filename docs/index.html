@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CrimsonKnight90 — GitWorld 3D</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d1117; color: #e6edf3; font-family: ui-monospace, monospace; overflow: hidden; }
+    #hud {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      background: rgba(13, 17, 23, 0.85); border: 1px solid #dc143c;
+      border-radius: 10px; padding: 12px 16px; backdrop-filter: blur(6px);
+    }
+    #hud h1 { margin: 0 0 6px; font-size: 14px; color: #ffd700; }
+    #hud p { margin: 0; font-size: 12px; color: #c9d1d9; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <h1 id="title">Cargando reino...</h1>
+    <p id="stats"></p>
+  </div>
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.169.0/build/three.module.js";
+    import { OrbitControls } from "https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js";
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1117);
+    scene.fog = new THREE.FogExp2(0x0d1117, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(18, 15, 18);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const dirLight = new THREE.DirectionalLight(0xffd700, 1.4);
+    dirLight.position.set(14, 24, 12);
+    scene.add(dirLight);
+
+    const island = new THREE.Mesh(
+      new THREE.CylinderGeometry(13, 10, 1.5, 6),
+      new THREE.MeshStandardMaterial({ color: 0x2b0912, roughness: 0.7, metalness: 0.2 })
+    );
+    island.position.y = -0.8;
+    scene.add(island);
+
+    const res = await fetch("./world_data.json");
+    const data = await res.json();
+
+    document.getElementById("title").textContent = `${data.user} // ${data.biome} [${data.language}]`;
+    document.getElementById("stats").textContent =
+      `Repos: ${data.repos.length} · ★ ${data.total_stars} · Issues: ${data.open_issues} · PRs: ${data.open_prs} · ${data.weather}`;
+
+    const repos = data.repos.slice(0, 9);
+    const radius = 6.2;
+    repos.forEach((repo, i) => {
+      const angle = (i / Math.max(repos.length, 1)) * Math.PI * 2;
+      const h = Math.min(9, Math.max(2.2, 2.2 + repo.stars * 1.1 + (repo.size || 0) / 900));
+
+      const tower = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, h, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
+      );
+      tower.position.set(Math.cos(angle) * radius, h / 2, Math.sin(angle) * radius);
+      scene.add(tower);
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(1.55, 1.8, 4),
+        new THREE.MeshStandardMaterial({ color: 0xdc143c, roughness: 0.35, metalness: 0.6 })
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.set(tower.position.x, h + 0.9, tower.position.z);
+      scene.add(roof);
+    });
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
