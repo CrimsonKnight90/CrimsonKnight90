@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,13 +27,14 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Generate GitWorld SVG + world data
+      - name: Render kingdom in 3D (pure Python rasterizer)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.repository_owner }}
+          GITWORLD_SS: "2"
         run: python scripts/generate_world.py
 
-      - name: Remove legacy snake asset
+      - name: Remove legacy assets
         run: rm -f dist/snake.svg dist/snake-dark.svg dist/github-contribution-grid-snake.svg
 
       - name: Commit and push
@@ -40,5 +42,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A dist docs
-          git commit -m "chore: actualizar el Reino Carmesi [skip ci]" || exit 0
+          git commit -m "chore: render 3D del Reino Carmesi [skip ci]" || exit 0
           git push

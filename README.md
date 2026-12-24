@@ -11,19 +11,21 @@
 <img src="https://img.shields.io/badge/COLABORACIONES-ABIERTAS-FFD700?style=for-the-badge&labelColor=0D1117"/>
 </div>
 
-## 🐉 El Reino Carmesí — mi GitWorld viviente
+## 🐉 El Reino Carmesí — render 3D de mi GitHub
 
 <div align="center">
-<img src="./dist/gitworld.svg" alt="El Reino Carmesí — GitWorld RPG" width="100%"/>
+<img src="./dist/gitworld.svg" alt="El Reino Carmesí — render 3D del reino de CrimsonKnight90" width="100%"/>
 </div>
 
 <p align="center">
 <a href="https://CrimsonKnight90.github.io/CrimsonKnight90/">
-<img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_ENTRAR_AL_REINO_3D-CABALLERO_%C2%B7_ALDEANOS_%C2%B7_RIVALES-DC143C?style=for-the-badge&logo=github&logoColor=FFD700&labelColor=0D1117"/>
+<img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_ENTRAR_AL_REINO_3D-RENDER_EN_TIEMPO_REAL-DC143C?style=for-the-badge&logo=github&logoColor=FFD700&labelColor=0D1117"/>
 </a>
 </p>
 
-> ⚔️ **No es una imagen: es un mundo jugable.** Dentro manejas al **Caballero Carmesí** con `WASD`, saludas, bloqueas con `Shift`, atacas con `Espacio` y **retas a duelo** a los caballeros rivales con `Q`. Mientras tanto el herrero martillea, la alquimista cocina, el bardo toca y los guardianes patrullan. Cada torre es un repositorio real, el clima responde a mi actividad y el reino se regenera solo cada noche.
+> 🎬 **Esta imagen no es un dibujo: es un render 3D.** Un rasterizador escrito desde cero en Python puro (z-buffer, sombras suaves PCF, iluminación de tres puntos, bloom, niebla y supersampling) hornea el reino cada noche desde mis datos reales de GitHub. Cada torre es un repositorio; el caballero, los aldeanos y los rivales son mallas suavizadas, no cajas.
+>
+> ⚔️ En el **visor 3D** el reino es jugable: manejas al Caballero Carmesí con `WASD`, atacas con `Espacio`, bloqueas con `Shift` y retas a duelo con `Q`. La aldea trabaja, conversa, baila junto a la fogata y reacciona a lo que haces.
 
 ## 👑 Sobre mí
 
