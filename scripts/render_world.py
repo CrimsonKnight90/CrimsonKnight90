@@ -1,6 +1,7 @@
 """
 Renderizador 3D por software — Python puro, sin dependencias.
-Reino extendido: Ciudadela Blanca en la montaña, aldea medieval, bosques, lago y montañas.
+Reino extendido con texturas procedurales triplanares (sillería, tejas, madera,
+yeso, hierba, agua, metal y tela) horneadas para el README.
 """
 import math
 import random
@@ -52,6 +53,222 @@ def basis(axis):
     return a, u, cross(a, u)
 
 
+# ---------------------------------------------------------------- texturas
+TEXSIZE = 256
+TEXMASK = TEXSIZE - 1
+TEXLIST = []
+TEXINDEX = {}
+
+
+def make_textures(progress=None):
+    global TEXLIST, TEXINDEX
+    if TEXLIST:
+        return TEXLIST
+    if progress:
+        progress('texturas')
+    TS = TEXSIZE
+    rng = random.Random(20261224)
+    G = 64
+    grid = array('f', [rng.random() for _ in range(G * G)])
+
+    def gv(x, y):
+        return grid[(y % G) * G + (x % G)]
+
+    def noise(x, y):
+        xi = int(math.floor(x))
+        yi = int(math.floor(y))
+        xf = x - xi
+        yf = y - yi
+        u = xf * xf * (3 - 2 * xf)
+        v = yf * yf * (3 - 2 * yf)
+        a = gv(xi, yi)
+        b = gv(xi + 1, yi)
+        c = gv(xi, yi + 1)
+        d = gv(xi + 1, yi + 1)
+        return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v
+
+    def fbm(x, y, o=3):
+        s = 0.0
+        a = .5
+        f = 1.0
+        for _ in range(o):
+            s += a * noise(x * f, y * f)
+            f *= 2
+            a *= .5
+        return s
+
+    def frac(v):
+        return v - math.floor(v)
+
+    def stone(u, v):
+        rows = 5.0
+        ry = v * rows
+        row = int(math.floor(ry))
+        fy = frac(ry)
+        cx = u * 4.0 + (row % 2) * .5
+        col = int(math.floor(cx))
+        fx = frac(cx)
+        mortar = 1 if (fy < .08 or fy > .94 or fx < .05 or fx > .96) else 0
+        n = fbm(u * 26, v * 26, 3)
+        tint = .86 + ((col * 7 + row * 13) % 5) * .05
+        h = .16 + n * .1 if mortar else .62 + n * .3
+        base = .5 + n * .12 if mortar else (.88 + n * .3) * tint
+        return h, base * (0.94 if mortar else 1.02), base * .98, base * .94
+
+    def plaster(u, v):
+        n = fbm(u * 18, v * 18, 3)
+        crack = 1 if abs(fbm(u * 7 + 3, v * 7, 2) - .5) < .016 else 0
+        stain = max(0.0, fbm(u * 4 + 9, v * 4, 2) - .55) * 1.4
+        h = .5 + n * .34 - (.4 if crack else 0)
+        base = (.94 + n * .16 - stain * .22) * (.62 if crack else 1)
+        return h, base, base * .985, base * .95
+
+    def wood(u, v):
+        warp = fbm(u * 5, v * 2.5, 2) * 2.2
+        grain = math.sin((u * 13 + warp) * math.pi * 2) * .5 + .5
+        fine = fbm(u * 90, v * 14, 2)
+        knot = max(0.0, 1 - math.hypot((u - .32) * 3.2, (v - .6) * 1.4) * 4)
+        h = .42 + grain * .4 + fine * .16 - knot * .3
+        base = .78 + grain * .34 + fine * .12 - knot * .35
+        return h, base * 1.05, base * .92, base * .78
+
+    def tile(u, v):
+        rows = 7.0
+        ry = v * rows
+        row = int(math.floor(ry))
+        fy = frac(ry)
+        cx = u * 6.0 + (row % 2) * .5
+        fx = frac(cx)
+        rnd_ = math.sin(fx * math.pi) ** .35
+        lap = .35 if fy > .86 else 0.0
+        n = fbm(u * 40, v * 40, 2)
+        h = .35 + rnd_ * .5 + (1 - fy) * .18 - lap + n * .12
+        base = (.82 + rnd_ * .3 - lap * .5 + n * .2) * (.9 + ((row * 5 + int(cx) * 3) % 4) * .05)
+        return h, base * 1.06, base * .9, base * .9
+
+    def slate(u, v):
+        rows = 9.0
+        ry = v * rows
+        row = int(math.floor(ry))
+        fy = frac(ry)
+        cx = u * 7.0 + (row % 2) * .5
+        fx = frac(cx)
+        edge = .3 if (fy > .9 or fx < .04 or fx > .96) else 0.0
+        n = fbm(u * 55, v * 55, 2)
+        h = .5 + (1 - fy) * .22 - edge + n * .2
+        base = .86 + n * .26 - edge * .6
+        return h, base * .94, base * .98, base * 1.04
+
+    def grass(u, v):
+        n = fbm(u * 34, v * 34, 3)
+        blade = fbm(u * 130, v * 66, 2)
+        patch = fbm(u * 6 + 2, v * 6, 2)
+        h = .4 + n * .36 + blade * .24
+        g = .82 + n * .3 + blade * .2
+        return h, g * (.86 + patch * .2), g * (.95 + patch * .12), g * .78
+
+    def dirt(u, v):
+        n = fbm(u * 24, v * 24, 3)
+        peb = fbm(u * 100 + 7, v * 100, 2)
+        rut = math.sin(u * math.pi * 4) * .06
+        h = .45 + n * .34 + peb * .2 + rut
+        base = .84 + n * .3 + peb * .18
+        return h, base * 1.04, base * .95, base * .82
+
+    def water(u, v):
+        a = math.sin((u * 9 + fbm(u * 6, v * 6, 2) * 3) * math.pi * 2)
+        b = math.sin((v * 11 + fbm(u * 5 + 4, v * 5, 2) * 3.4) * math.pi * 2)
+        c = math.sin(((u + v) * 7 + fbm(u * 8, v * 8, 2) * 2) * math.pi * 2)
+        rip = (a + b + c) / 3
+        h = .5 + rip * .3
+        base = .86 + max(0.0, rip) * .4
+        return h, base * .86, base * .98, base * 1.08
+
+    def metal(u, v):
+        brush = fbm(u * 150, v * 8, 2)
+        scr = 1 if abs(fbm(u * 9 + 1, v * 40, 2) - .5) < .012 else 0
+        dent = fbm(u * 22, v * 22, 2)
+        h = .5 + dent * .24 + brush * .1 - scr * .25
+        base = .9 + brush * .18 + dent * .14 - scr * .3
+        return h, base, base * .99, base * .96
+
+    def fabric(u, v):
+        weave = (math.sin(u * math.pi * 2 * 40) * .5 + .5) * (math.sin(v * math.pi * 2 * 40) * .5 + .5)
+        n = fbm(u * 20, v * 20, 2)
+        h = .35 + weave * .45 + n * .2
+        base = .84 + weave * .26 + n * .16
+        return h, base, base * .98, base * .96
+
+    def leaf(u, v):
+        n = fbm(u * 40, v * 40, 3)
+        clump = fbm(u * 11 + 3, v * 11, 2)
+        gap = .5 if clump < .34 else 1.0
+        h = .35 + n * .45 + clump * .2
+        base = (.78 + n * .42) * gap
+        return h, base * .94, base * 1.04, base * .86
+
+    def straw(u, v):
+        stalk = math.sin(u * math.pi * 2 * 28 + fbm(u * 8, v * 3, 2) * 4) * .5 + .5
+        n = fbm(u * 60, v * 20, 2)
+        h = .4 + stalk * .4 + n * .2
+        base = .82 + stalk * .3 + n * .16
+        return h, base * 1.06, base * 1.02, base * .78
+
+    def rock(u, v):
+        n = fbm(u * 16, v * 16, 4)
+        cr = 1 if abs(fbm(u * 5, v * 5, 2) - .5) < .022 else 0
+        h = .45 + n * .44 - cr * .35
+        base = .84 + n * .34 - cr * .3
+        return h, base, base * .98, base * .95
+
+    defs = [('stone', stone), ('plaster', plaster), ('wood', wood), ('tile', tile),
+            ('slate', slate), ('grass', grass), ('dirt', dirt), ('water', water),
+            ('metal', metal), ('fabric', fabric), ('leaf', leaf), ('straw', straw), ('rock', rock)]
+    out = []
+    for idx, (name, fn) in enumerate(defs):
+        raw = array('f', [0.0]) * (TS * TS * 4)
+        for y in range(TS):
+            v = (y + .5) / TS
+            for x in range(TS):
+                u = (x + .5) / TS
+                h, r, g, b = fn(u, v)
+                i = (y * TS + x) * 4
+                raw[i] = h
+                raw[i + 1] = r
+                raw[i + 2] = g
+                raw[i + 3] = b
+        tile_arr = array('f', [0.0]) * (TS * TS * 4)
+        for y in range(TS):
+            ym = ((y - 1) & TEXMASK) * TS
+            yp = ((y + 1) & TEXMASK) * TS
+            yc = y * TS
+            for x in range(TS):
+                xm = (x - 1) & TEXMASK
+                xp = (x + 1) & TEXMASK
+                gx = raw[(yc + xp) * 4] - raw[(yc + xm) * 4]
+                gy = raw[(yp + x) * 4] - raw[(ym + x) * 4]
+                emb = 1.0 + (gx * .62 - gy * .78) * 2.4
+                if emb < .58:
+                    emb = .58
+                elif emb > 1.46:
+                    emb = 1.46
+                i = (yc + x) * 4
+                j = i
+                tile_arr[j] = raw[i + 1] * emb
+                tile_arr[j + 1] = raw[i + 2] * emb
+                tile_arr[j + 2] = raw[i + 3] * emb
+                tile_arr[j + 3] = raw[i]
+        TEXINDEX[name] = idx
+        out.append(tile_arr)
+    TEXLIST = out
+    return out
+
+
+def tex_id(name):
+    return TEXINDEX.get(name, -1)
+
+
+# ---------------------------------------------------------------- mallas
 def smooth_normals(verts, faces):
     n = [[0.0, 0.0, 0.0] for _ in verts]
     for a, b, c in faces:
@@ -222,8 +439,8 @@ class Scene:
     def __init__(self):
         self.V, self.N, self.T, self.M = [], [], [], []
 
-    def material(self, color, emissive=(0, 0, 0), spec=0.0, shin=26):
-        self.M.append((color, emissive, spec, shin))
+    def material(self, color, emissive=(0, 0, 0), spec=0.0, shin=26, tex=None, tscale=1.0):
+        self.M.append((color, emissive, spec, shin, tex_id(tex) if tex else -1, tscale))
         return len(self.M) - 1
 
     def add(self, mesh, mat):
@@ -358,37 +575,36 @@ def build_scene(repos, biome, weather, seed=90210):
     sc = Scene()
     meta = {'towers': [], 'chars': [], 'anchors': {}}
 
-    stone = sc.material(lin('#6E6A62'), spec=0.05)
-    darkstone = sc.material(lin('#3A3436'))
-    white = sc.material(lin('#DDD7C7'), spec=0.08)
-    plaster = sc.material(lin('#D8C7A8'))
-    timber = sc.material(lin('#4A3222'))
-    tile = sc.material(lin('#8E2438'), lin('#2A0208'), 0.1)
-    slate = sc.material(lin('#44566A'), spec=0.15)
-    gold = sc.material(lin('#B8912A'), lin('#FFD700'), 0.85, 60)
+    stone = sc.material(lin('#6E6A62'), spec=0.05, tex='stone', tscale=.55)
+    darkstone = sc.material(lin('#3A3436'), tex='stone', tscale=.8)
+    white = sc.material(lin('#DDD7C7'), spec=0.08, tex='plaster', tscale=.5)
+    plaster = sc.material(lin('#D8C7A8'), tex='plaster', tscale=.42)
+    timber = sc.material(lin('#4A3222'), tex='wood', tscale=.85)
+    tile = sc.material(lin('#8E2438'), lin('#2A0208'), 0.1, tex='tile', tscale=.85)
+    slate = sc.material(lin('#44566A'), spec=0.15, tex='slate', tscale=1.05)
+    gold = sc.material(lin('#B8912A'), lin('#FFD700'), 0.85, 60, tex='metal', tscale=1.6)
     win = sc.material(lin('#120A06'), lin('#FFC966'))
     ember = sc.material(lin('#1A0A06'), lin('#FF6B3D'))
-    ground = sc.material(lin('#33402C'))
-    sand = sc.material(lin('#6B5A3A'))
-    water = sc.material(lin('#0E2E42'), lin('#0E3A52'), 0.7, 90)
-    leafR = sc.material(lin('#8E1A38'), lin('#2A0210'))
-    leafG = sc.material(lin('#27492F'))
-    trunk = sc.material(lin('#4A3222'))
-    rock = sc.material(lin('#4A4640'))
-    mountain = sc.material(lin('#2E2A32'))
-    snowm = sc.material(lin('#C9C4D0'), spec=0.2)
-    crop = sc.material(lin('#8A9B44'))
-    canvasm = sc.material(lin('#B01030'))
-    steel = sc.material(lin('#C9D2E0'), spec=0.9, shin=80)
-    arcane = sc.material(lin('#1C0F28'), lin('#A78BFA'))
-    ice = sc.material(lin('#12222E'), lin('#38BDF8'))
-    dirt = sc.material(lin('#5A4632'))
+    ground = sc.material(lin('#33402C'), tex='grass', tscale=1.5)
+    sand = sc.material(lin('#6B5A3A'), tex='dirt', tscale=.7)
+    water = sc.material(lin('#0E2E42'), lin('#0E3A52'), 0.7, 90, tex='water', tscale=.35)
+    leafR = sc.material(lin('#8E1A38'), lin('#2A0210'), tex='leaf', tscale=1.1)
+    leafG = sc.material(lin('#27492F'), tex='leaf', tscale=1.3)
+    trunk = sc.material(lin('#4A3222'), tex='wood', tscale=1.0)
+    rock = sc.material(lin('#4A4640'), tex='rock', tscale=.7)
+    mountain = sc.material(lin('#2E2A32'), tex='rock', tscale=.09)
+    snowm = sc.material(lin('#C9C4D0'), spec=0.2, tex='rock', tscale=.16)
+    crop = sc.material(lin('#8A9B44'), tex='straw', tscale=1.4)
+    canvasm = sc.material(lin('#B01030'), tex='fabric', tscale=1.5)
+    steel = sc.material(lin('#C9D2E0'), spec=0.9, shin=80, tex='metal', tscale=1.4)
+    arcane = sc.material(lin('#1C0F28'), lin('#A78BFA'), tex='fabric', tscale=1.2)
+    ice = sc.material(lin('#12222E'), lin('#38BDF8'), tex='fabric', tscale=1.2)
+    dirt = sc.material(lin('#5A4632'), tex='dirt', tscale=.5)
 
     sc.add(terrain((0, 0, 0), 96, 60, 11, ground_h), ground)
     sc.add(terrain((LAKE[0], -0.55, LAKE[1]), LAKE[2] + 1.5, 30, 3), water)
     sc.add(terrain((LAKE[0], -0.6, LAKE[1]), LAKE[2] + 4, 26, 2), sand)
 
-    # montañas lejanas
     for i in range(18):
         a = i / 18 * math.pi * 2 + rng.uniform(-.1, .1)
         r = 96 + rng.random() * 26
@@ -398,7 +614,6 @@ def build_scene(repos, biome, weather, seed=90210):
         sc.add(lathe([(w, 0), (w * .35, h * .7), (0.02, h)], (x, -4, z), 9), mountain)
         sc.add(lathe([(w * .3, 0), (0.02, h * .28)], (x, -4 + h * .72, z), 9), snowm)
 
-    # caminos
     def road(pts, w):
         for i in range(len(pts) - 1):
             a, b = pts[i], pts[i + 1]
@@ -412,7 +627,6 @@ def build_scene(repos, biome, weather, seed=90210):
     road([(0, 15), (-10, 14), (-20, 18), (-25, 28)], 3)
     road([(0, 15), (-12, 10), (-24, 4), (-38, -6), (-46, -14)], 2.8)
 
-    # muralla
     gaps = [(math.pi / 2, .13), (0.0, .11), (math.pi, .11)]
 
     def in_gap(a):
@@ -450,7 +664,6 @@ def build_scene(repos, biome, weather, seed=90210):
             sc.add(lathe([(3.4, 0), (0.02, 2.8)], (x, y + 9.4, z), 12), tile)
             sc.add(sphere((x, y + 12.4, z), .28, 7, 4), gold)
 
-    # Ciudadela Blanca
     spur_prof = [(26, 0), (25, 2), (24, 4), (21, 4.6), (21, 8), (18, 8.6), (18, 12), (15, 12.6),
                  (15, 16), (12, 16.6), (12, 20), (9, 20.6), (9, 24), (6.5, 24.6), (6.5, 28), (0.02, 28.2)]
     sc.add(lathe(spur_prof, (SPUR[0], 0, SPUR[1]), 40), rock)
@@ -500,7 +713,6 @@ def build_scene(repos, biome, weather, seed=90210):
     sc.add(sphere((-3.2, 5.6, SPUR[1] + 25.4), .3, 7, 4), ember)
     sc.add(sphere((3.2, 5.6, SPUR[1] + 25.4), .3, 7, 4), ember)
 
-    # aldea
     def house(x, z, ry, s, big=False):
         y = ground_h(x, z)
         w, h, d = 3.4 * s, 2.2 * s, 3 * s
@@ -541,7 +753,6 @@ def build_scene(repos, biome, weather, seed=90210):
         house(x, z, ry, s, True)
     house(-13, 24, .5, 1.5, True)
 
-    # plaza
     fy = ground_h(0, 15)
     sc.add(lathe([(3.2, 0), (3.2, .7)], (0, fy, 15), 18), stone)
     sc.add(terrain((0, fy + .72, 15), 2.7, 18, 2), water)
@@ -579,7 +790,6 @@ def build_scene(repos, biome, weather, seed=90210):
         sc.add(box((-33 + math.cos(a) * 2.4, my + 6.2 + math.sin(a) * 2.4, 27.4),
                    (.35, 5.2, .12), 0), timber)
 
-    # muelle y puente
     for i in range(9):
         sc.add(box((19.6 + i * .95, .3, 29.5), (.9, .16, 3.4), 0), timber)
     by = ground_h(21, 7)
@@ -590,7 +800,6 @@ def build_scene(repos, biome, weather, seed=90210):
         t = i / 8
         sc.add(box((21, by - .4 + math.sin(t * math.pi) * 2.4, 7), (.9, .5, 3.4), 0), stone)
 
-    # campamento rival
     cyp = ground_h(CAMP[0], CAMP[1])
     for dx, dz, m in ((-2.4, -1.6, arcane), (2.6, -.6, ice), (.4, 2.6, arcane)):
         sc.add(lathe([(2.4, 0), (0.02, 2.6)], (CAMP[0] + dx, cyp, CAMP[1] + dz), 10), m)
@@ -600,13 +809,11 @@ def build_scene(repos, biome, weather, seed=90210):
                        (CAMP[0] + math.cos(a) * 7, cyp + 2.2, CAMP[1] + math.sin(a) * 7), .14, 5, 1), timber)
     sc.add(lathe([(.45, 0), (0.02, .9)], (CAMP[0] + 3.4, cyp, CAMP[1] + 2), 8), arcane)
 
-    # granja
     for r in range(8):
         for c in range(14):
             x, z = -30 + c * .7, 25 + r * .8
             sc.add(lathe([(.13, 0), (0.02, .7)], (x, ground_h(x, z), z), 5), crop)
 
-    # bosque
     def tree(x, z, s, pine=False):
         y = ground_h(x, z)
         sc.add(capsule((x, y, z), (x, y + 2.3 * s, z), .2 * s, 6, 1), trunk)
@@ -647,7 +854,6 @@ def build_scene(repos, biome, weather, seed=90210):
         x, z = math.cos(a) * r, math.sin(a) * r
         sc.add(octa((x, ground_h(x, z), z), .4 + rng.random() * 1.1), rock)
 
-    # torres de repositorios
     lang_col = {'Python': '#DC143C', 'JavaScript': '#F59E0B', 'TypeScript': '#6366F1',
                 'C++': '#B91C1C', 'C': '#9F1239', 'HTML': '#FF6B3D', 'CSS': '#38BDF8',
                 'Shell': '#34D399', 'PowerShell': '#60A5FA'}
@@ -664,7 +870,7 @@ def build_scene(repos, biome, weather, seed=90210):
         sc.add(lathe([(rr, 0), (rr * .9, h)], (x, y, z), 16), stone)
         sc.add(lathe([(rr * 1.12, 0), (rr * 1.12, .5)], (x, y + h, z), 16), stone)
         rm = sc.material(lin(lang_col.get(repo.get('language') or '', biome['roof_mid'])),
-                         lin(biome['roof_dark']), 0.14)
+                         lin(biome['roof_dark']), 0.14, tex='tile', tscale=.85)
         sc.add(lathe([(rr * 1.35, 0), (0.02, 3.4)], (x, y + h + .5, z), 16), rm)
         sc.add(sphere((x, y + h + 4.1, z), .3, 8, 5), gold)
         for k in range(3):
@@ -676,7 +882,6 @@ def build_scene(repos, biome, weather, seed=90210):
             sc.add(octa((x + math.cos(aa) * 1.6, y + h + 3.2 + s * .2, z + math.sin(aa) * 1.6), .16), gold)
         meta['towers'].append({'name': repo['name'], 'pos': (x, y + h + 5.4, z), 'stars': stars})
 
-    # faroles
     for i in range(16):
         a = i / 16 * math.pi * 2
         r = 13 + (i % 3) * 4
@@ -685,12 +890,17 @@ def build_scene(repos, biome, weather, seed=90210):
         sc.add(capsule((x, y, z), (x, y + 2.4, z), .07, 5, 1), darkstone)
         sc.add(octa((x, y + 2.6, z), .24), win)
 
-    # personajes
     def palette(armor, cloth, glow, helm=True, cape=None, **kw):
-        d = {'armor': sc.material(lin(armor), spec=0.55, shin=48), 'trim': gold,
-             'cloth': sc.material(lin(cloth)), 'skin': sc.material(lin('#D9A87C')),
-             'dark': sc.material(lin('#1A1016')), 'glow': sc.material(lin('#100804'), lin(glow)),
-             'steel': steel, 'cape': sc.material(lin(cape)) if cape else None, 'helm': helm}
+        d = {'armor': sc.material(lin(armor), spec=0.55, shin=48, tex='metal' if helm else 'fabric',
+                                tscale=.9 if helm else 1.5),
+             'trim': gold,
+             'cloth': sc.material(lin(cloth), tex='fabric', tscale=1.4),
+             'skin': sc.material(lin('#D9A87C')),
+             'dark': sc.material(lin('#1A1016'), tex='fabric', tscale=1.8),
+             'glow': sc.material(lin('#100804'), lin(glow)),
+             'steel': steel,
+             'cape': sc.material(lin(cape), tex='fabric', tscale=1.3) if cape else None,
+             'helm': helm}
         d.update(kw)
         return d
 
@@ -748,7 +958,7 @@ def build_scene(repos, biome, weather, seed=90210):
         sc.add(capsule((dp[0] + dx, dp[1] + .38, dp[2] + dz), (dp[0] + dx, dp[1] + .02, dp[2] + dz), .05, 5, 1), dogp['dark'])
     meta['chars'].append({'name': 'Sabueso Píxel', 'role': 'COMPAÑERO', 'kind': 'pet',
                           'head': (dp[0], dp[1] + .95, dp[2]), 'line': '¡Guau! (tests en verde)'})
-    hen = sc.material(lin('#EDE4D3'))
+    hen = sc.material(lin('#EDE4D3'), tex='fabric', tscale=3)
     for cx, cz in ((-24, 26), (-27, 30), (-22, 32), (-29, 27)):
         y = ground_h(cx, cz)
         sc.add(sphere((cx, y + .22, cz), .16, 7, 4), hen)
@@ -817,7 +1027,7 @@ def rnd_u(rng, a, b):
 
 
 def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -10.0),
-           fov=36.0, weather='STARLIGHT', seed=90210, progress=None):
+           fov=36.0, weather='STARLIGHT', seed=90210, progress=None, tex=None):
     rng = random.Random(seed + 7)
     w, h = W * ss, H * ss
     fr = Frame(w, h)
@@ -830,6 +1040,9 @@ def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -
     RIM = norm((-.6, .25, -.7))
     L0, L1, L2 = L
     e0, e1, e2 = eye
+    TEXTS = tex or []
+    TSZ = TEXSIZE
+    TM = TEXMASK
 
     if progress:
         progress('cielo')
@@ -941,9 +1154,10 @@ def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -
         inv = 1.0 / area
         p0, p1, p2 = V[i0], V[i1], V[i2]
         n0, n1, n2 = N[i0], N[i1], N[i2]
-        albedo, emis, spec, shin = mats[mi]
+        albedo, emis, spec, shin, txid, txsc = mats[mi]
         ar, ag, ab = albedo
         er, eg, eb = emis
+        TILE = TEXTS[txid] if (txid >= 0 and txid < len(TEXTS)) else None
         A0, B0 = by - cy2, cx2 - bx
         A1, B1 = cy2 - ay, ax - cx2
         A2, B2 = ay - by, bx - ax
@@ -979,6 +1193,41 @@ def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -
                             vx, vy, vz = e0 - px, e1 - py, e2 - pz
                             if nx * vx + ny * vy + nz * vz < 0.0:
                                 nx, ny, nz = -nx, -ny, -nz
+                            tr = tg = tb = 1.0
+                            if TILE is not None and depth < 110.0:
+                                wx = abs(nx) ** 4
+                                wy = abs(ny) ** 4
+                                wz = abs(nz) ** 4
+                                ws = wx + wy + wz
+                                if ws < 1e-6:
+                                    wy = 1.0
+                                    ws = 1.0
+                                wx /= ws
+                                wy /= ws
+                                wz /= ws
+                                ux = px * txsc
+                                uy = py * txsc
+                                uz = pz * txsc
+                                tr = tg = tb = 0.0
+                                if wx > .02:
+                                    i4 = (((int(uy * TSZ) & TM) * TSZ) + (int(uz * TSZ) & TM)) * 4
+                                    tr += TILE[i4] * wx
+                                    tg += TILE[i4 + 1] * wx
+                                    tb += TILE[i4 + 2] * wx
+                                if wy > .02:
+                                    i4 = (((int(uz * TSZ) & TM) * TSZ) + (int(ux * TSZ) & TM)) * 4
+                                    tr += TILE[i4] * wy
+                                    tg += TILE[i4 + 1] * wy
+                                    tb += TILE[i4 + 2] * wy
+                                if wz > .02:
+                                    i4 = (((int(uy * TSZ) & TM) * TSZ) + (int(ux * TSZ) & TM)) * 4
+                                    tr += TILE[i4] * wz
+                                    tg += TILE[i4 + 1] * wz
+                                    tb += TILE[i4 + 2] * wz
+                                macro = .93 + .14 * math.sin(px * .21 + pz * .17) * math.cos(py * .3 - pz * .11)
+                                tr *= macro
+                                tg *= macro
+                                tb *= macro
                             ndl = nx * L0 + ny * L1 + nz * L2
                             sh = 1.0
                             if ndl > 0.0:
@@ -1004,24 +1253,30 @@ def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -
                             ambb = hemi_g[2] + (hemi_s[2] - hemi_g[2]) * up
                             rim = nx * RIM[0] + ny * RIM[1] + nz * RIM[2]
                             rim = rim * rim * .55 if rim > 0.0 else 0.0
-                            rr = ar * (ambr * 1.3 + key_c[0] * ndl * 1.6) + rim_c[0] * rim * (.25 + ar)
-                            gg = ag * (ambg * 1.3 + key_c[1] * ndl * 1.6) + rim_c[1] * rim * (.25 + ag)
-                            bb = ab * (ambb * 1.3 + key_c[2] * ndl * 1.6) + rim_c[2] * rim * (.25 + ab)
+                            rr = ar * tr * (ambr * 1.3 + key_c[0] * ndl * 1.6) + rim_c[0] * rim * (.25 + ar)
+                            gg = ag * tg * (ambg * 1.3 + key_c[1] * ndl * 1.6) + rim_c[1] * rim * (.25 + ag)
+                            bb = ab * tb * (ambb * 1.3 + key_c[2] * ndl * 1.6) + rim_c[2] * rim * (.25 + ab)
                             if spec > 0.0 and ndl > 0.0:
                                 vl = math.sqrt(vx * vx + vy * vy + vz * vz) or 1.0
                                 hx, hy, hz = L0 + vx / vl, L1 + vy / vl, L2 + vz / vl
                                 hl = math.sqrt(hx * hx + hy * hy + hz * hz) or 1.0
                                 sp = (nx * hx + ny * hy + nz * hz) / hl
                                 if sp > 0.0:
-                                    sp = sp ** shin * spec * sh
+                                    sp = sp ** shin * spec * sh * (0.6 + tb * 0.5)
                                     rr += key_c[0] * sp
                                     gg += key_c[1] * sp
                                     bb += key_c[2] * sp
+                            if txid == 7:
+                                er2 = er * (.6 + tb * .8)
+                                eg2 = eg * (.6 + tb * .8)
+                                eb2 = eb * (.6 + tb * .8)
+                            else:
+                                er2, eg2, eb2 = er, eg, eb
                             fgv = min(.9, 1.0 - math.exp(-(depth * fog_d) ** 2.0))
                             i3 = idx * 3
-                            col[i3] = rr + er + (fog_c[0] - rr - er) * fgv
-                            col[i3 + 1] = gg + eg + (fog_c[1] - gg - eg) * fgv
-                            col[i3 + 2] = bb + eb + (fog_c[2] - bb - eb) * fgv
+                            col[i3] = rr + er2 + (fog_c[0] - rr - er2) * fgv
+                            col[i3 + 1] = gg + eg2 + (fog_c[1] - gg - eg2) * fgv
+                            col[i3 + 2] = bb + eb2 + (fog_c[2] - bb - eb2) * fgv
                             zbuf[idx] = depth
                 w0 += A0
                 w1 += A1
@@ -1060,8 +1315,6 @@ def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -
     for _ in range(46):
         splat(rnd_u(rng, -.5, .5), ground_h(0, 22) + 1 + rng.random() * 3, 22 + rnd_u(rng, -.5, .5),
               .09, (1.0, .42, .12), 1.8)
-    for cx, cy, cz in [(p[0], p[1], p[2]) for p in []]:
-        pass
     for _ in range(30):
         splat(-9 + rnd_u(rng, -.4, .4), ground_h(-9, 8) + 4.4 + rng.random() * 2.4, 8 + rnd_u(rng, -.4, .4),
               .22, (.28, .24, .28), .5)
@@ -1204,8 +1457,9 @@ def write_png(px, W, H):
 
 def render_kingdom(repos, biome, weather='STARLIGHT', W=1000, H=420, ss=2, seed=90210, progress=None):
     t0 = time.time()
+    textures = make_textures(progress)
     sc, meta = build_scene(repos, biome, weather, seed)
-    px, project = render(sc, W, H, ss, weather=weather, seed=seed, progress=progress)
+    px, project = render(sc, W, H, ss, weather=weather, seed=seed, progress=progress, tex=textures)
     for t in meta['towers']:
         p = project(t['pos'])
         if p:

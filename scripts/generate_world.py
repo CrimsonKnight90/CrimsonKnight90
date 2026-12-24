@@ -94,7 +94,27 @@ CSS = """
 @keyframes bub{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .bar{animation:bar 3.4s ease-in-out infinite}
 @keyframes bar{0%,100%{opacity:.75}50%{opacity:1}}
+.grain{animation:grain 6s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4px,3px)}40%{transform:translate(3px,-4px)}
+60%{transform:translate(-3px,-2px)}80%{transform:translate(4px,2px)}100%{transform:translate(0,0)}}
 """
+
+TEXDEFS = '''<filter id="gwGrain" x="-6%" y="-6%" width="112%" height="112%">
+<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" seed="17" stitchTiles="stitch" result="n"/>
+<feColorMatrix in="n" type="saturate" values="0"/>
+</filter>
+<filter id="gwRelief" x="-6%" y="-6%" width="112%" height="112%">
+<feTurbulence type="fractalNoise" baseFrequency="0.028 0.05" numOctaves="4" seed="9" stitchTiles="stitch" result="t"/>
+<feDiffuseLighting in="t" surfaceScale="2.4" diffuseConstant="1" lighting-color="#FFE7C4" result="l">
+<feDistantLight azimuth="235" elevation="58"/>
+</feDiffuseLighting>
+<feColorMatrix in="l" type="saturate" values="0" result="lg"/>
+<feComposite in="lg" in2="SourceGraphic" operator="arithmetic" k1="1.08" k2="0" k3="0" k4="-0.04"/>
+</filter>
+<filter id="gwWeave" x="-6%" y="-6%" width="112%" height="112%">
+<feTurbulence type="turbulence" baseFrequency="0.006 0.42" numOctaves="2" seed="4" stitchTiles="stitch" result="w"/>
+<feColorMatrix in="w" type="saturate" values="0"/>
+</filter>'''
 
 
 def log(stage):
@@ -106,10 +126,12 @@ def fallback_svg():
                     f'fill="#FFF3B0" class="tw" style="animation-delay:{(i%7)*0.3:.2f}s"/>' for i in range(40))
     return f'''<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="El Reino Carmesi">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#05060B"/><stop offset="60%" stop-color="#160714"/><stop offset="100%" stop-color="#4A1024"/></linearGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF3B0"/><stop offset="50%" stop-color="#FFD700"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF3B0"/><stop offset="50%" stop-color="#FFD700"/><stop offset="100%" stop-color="#B45309"/></linearGradient>
+{TEXDEFS}</defs>
 <style>{CSS}</style>
 <rect width="{W}" height="{H}" rx="14" fill="url(#sky)"/>{stars}
 <circle cx="800" cy="84" r="34" fill="#140609" stroke="#FF2A55" stroke-width="2.5" class="pulse"/>
+<rect x="-20" y="-20" width="{W+40}" height="{H+40}" filter="url(#gwGrain)" opacity="0.10" style="mix-blend-mode:overlay" class="grain"/>
 <text x="500" y="200" font-family="Georgia,serif" font-size="34" font-weight="700" fill="url(#gold)" text-anchor="middle">EL REINO CARMESÍ</text>
 <text x="500" y="232" font-family="ui-monospace,monospace" font-size="13" fill="#E6D5B8" text-anchor="middle">{USER} · NV {level} · ★ {total_stars} · {len(active)} torres</text>
 <text x="500" y="258" font-family="ui-monospace,monospace" font-size="11" fill="#A8968A" text-anchor="middle">el render 3D se hornea cada noche · entra al visor WebGL</text>
@@ -175,12 +197,16 @@ try:
 <linearGradient id="sheenG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#FFD700" stop-opacity="0"/><stop offset="50%" stop-color="#FFF3B0" stop-opacity="0.10"/><stop offset="100%" stop-color="#FFD700" stop-opacity="0"/></linearGradient>
 <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#07040A" stop-opacity="0.92"/><stop offset="100%" stop-color="#07040A" stop-opacity="0.55"/></linearGradient>
 <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+{TEXDEFS}
 </defs>
 <style>{CSS}</style>
 <g clip-path="url(#frame)">
 <image x="0" y="0" width="{W}" height="{H}" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,{b64}" xlink:href="data:image/png;base64,{b64}"/>
+<rect x="-20" y="-20" width="{W+40}" height="{H+40}" filter="url(#gwRelief)" opacity="0.16" style="mix-blend-mode:soft-light"/>
+<rect x="-20" y="-20" width="{W+40}" height="{H+40}" filter="url(#gwWeave)" opacity="0.05" style="mix-blend-mode:overlay"/>
+<rect x="-20" y="-20" width="{W+40}" height="{H+40}" filter="url(#gwGrain)" opacity="0.11" style="mix-blend-mode:overlay" class="grain"/>
 {sparkles}{embers}
-<circle cx="{W*0.80:.0f}" cy="{H*0.20:.0f}" r="{H*0.115:.0f}" fill="none" stroke="#FF2A55" stroke-width="1.4" class="pulse" filter="url(#glow)"/>
+<circle cx="{W*0.82:.0f}" cy="{H*0.18:.0f}" r="{H*0.10:.0f}" fill="none" stroke="#FF2A55" stroke-width="1.4" class="pulse" filter="url(#glow)"/>
 <rect x="-300" y="0" width="300" height="{H}" fill="url(#sheenG)" class="sheen"/>
 {"".join(labels)}
 {"".join(bubbles)}
@@ -188,24 +214,24 @@ try:
 <path d="M28,20 h20 v13 q0,10 -10,14 q-10,-4 -10,-14 Z" fill="#7A061D" stroke="#FFD700" stroke-width="1.2"/>
 <line x1="38" y1="24" x2="38" y2="40" stroke="#FFD700" stroke-width="1.5"/><line x1="33" y1="28" x2="43" y2="28" stroke="#FFD700" stroke-width="1.5"/>
 <text x="60" y="32" font-family="Georgia,'Times New Roman',serif" font-size="16" font-weight="700" fill="url(#gold)">{USER.upper()}</text>
-<text x="60" y="46" font-family="ui-monospace,monospace" font-size="8.5" fill="#B8A88A">EL REINO CARMESI &#183; {biome["name"].upper()} &#183; {top_lang.upper()} &#183; RENDER 3D</text>
+<text x="60" y="46" font-family="ui-monospace,monospace" font-size="8.5" fill="#B8A88A">EL REINO CARMESI &#183; {biome["name"].upper()} &#183; {top_lang.upper()} &#183; RENDER 3D TEXTURIZADO</text>
 <rect x="238" y="21" width="46" height="20" rx="6" fill="#241019" stroke="#FFD700" stroke-width="0.8"/>
 <text x="261" y="35" font-family="ui-monospace,monospace" font-size="10" font-weight="700" fill="#FFD700" text-anchor="middle">NV {level}</text>
 <text x="294" y="32" font-family="ui-monospace,monospace" font-size="7" fill="#B8A88A">XP</text>
 <rect x="308" y="25" width="112" height="7" rx="3.5" fill="#241019" stroke="#3A2430" stroke-width="0.6"/>
 <rect x="308" y="25" width="{xp_w}" height="7" rx="3.5" fill="url(#gold)" class="bar"/>
 <text x="{W-30}" y="30" font-family="ui-monospace,monospace" font-size="11" fill="#E6D5B8" text-anchor="end">&#9733; {total_stars} &#183; TORRES {len(active[:7])} &#183; MISIONES {open_issues} &#183; PORTALES {open_prs}</text>
-<text x="{W-30}" y="45" font-family="ui-monospace,monospace" font-size="9" fill="#B8A88A" text-anchor="end">{wlabel} &#183; {followers} ALIADOS &#183; 12 HABITANTES</text>
+<text x="{W-30}" y="45" font-family="ui-monospace,monospace" font-size="9" fill="#B8A88A" text-anchor="end">{wlabel} &#183; {followers} ALIADOS &#183; 13 HABITANTES</text>
 <rect x="14" y="{H-46}" width="{W-28}" height="32" rx="9" fill="url(#scrim)" stroke="#3A2430"/>
 <text x="30" y="{H-26}" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#E6C878">&#171;El c&#243;digo es mi espada; la constancia, mi armadura.&#187;</text>
-<text x="{W-30}" y="{H-26}" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador propio &#183; {secs}s &#183; {updated} &#183; GITWORLD v3</text>
+<text x="{W-30}" y="{H-26}" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador + texturas propias &#183; {secs}s &#183; {updated} &#183; GITWORLD v5</text>
 </g>
 <polygon points="16,10 22,16 16,22 10,16" fill="#FFD700" opacity="0.85"/><polygon points="{W-16},10 {W-10},16 {W-16},22 {W-22},16" fill="#FFD700" opacity="0.85"/>
 <polygon points="16,{H-10} 22,{H-16} 16,{H-22} 10,{H-16}" fill="#FFD700" opacity="0.85"/><polygon points="{W-16},{H-10} {W-10},{H-16} {W-16},{H-22} {W-22},{H-16}" fill="#FFD700" opacity="0.85"/>
 <rect x="1" y="1" width="{W-2}" height="{H-2}" rx="14" fill="none" stroke="url(#gold)" stroke-opacity="0.55" stroke-width="1.5"/>
 <rect x="5" y="5" width="{W-10}" height="{H-10}" rx="11" fill="none" stroke="#DC143C" stroke-opacity="0.30"/>
 </svg>'''
-    print(f"[gitworld] render 3D listo en {secs}s · {meta.get('triangles',0)} triángulos")
+    print(f"[gitworld] render 3D texturizado listo en {secs}s · {meta.get('triangles',0)} triángulos")
 except Exception as e:
     import traceback
     traceback.print_exc()
