@@ -1,6 +1,6 @@
 """
 Renderizador 3D por software — Python puro, sin dependencias.
-Z-buffer, sombras PCF, tres luces, bloom, niebla, supersampling y PNG propio.
+Reino extendido: Ciudadela Blanca en la montaña, aldea medieval, bosques, lago y montañas.
 """
 import math
 import random
@@ -10,7 +10,6 @@ import time
 from array import array
 
 
-# ---------------------------------------------------------------- vectores
 def norm(v):
     x, y, z = v
     l = math.sqrt(x * x + y * y + z * z)
@@ -39,8 +38,8 @@ def cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
-def lin(hexcol):
-    h = hexcol.lstrip('#')
+def lin(h):
+    h = h.lstrip('#')
     return ((int(h[0:2], 16) / 255.0) ** 2.2,
             (int(h[2:4], 16) / 255.0) ** 2.2,
             (int(h[4:6], 16) / 255.0) ** 2.2)
@@ -50,11 +49,9 @@ def basis(axis):
     a = norm(axis)
     h = (0.0, 1.0, 0.0) if abs(a[1]) < 0.9 else (1.0, 0.0, 0.0)
     u = norm(cross(a, h))
-    v = cross(a, u)
-    return a, u, v
+    return a, u, cross(a, u)
 
 
-# ---------------------------------------------------------------- mallas
 def smooth_normals(verts, faces):
     n = [[0.0, 0.0, 0.0] for _ in verts]
     for a, b, c in faces:
@@ -79,7 +76,7 @@ def flat_mesh(verts, faces):
     return V, N, F
 
 
-def sphere(center, r, seg=10, rings=7):
+def sphere(center, r, seg=9, rings=6):
     V, N, F = [], [], []
     for i in range(rings + 1):
         phi = math.pi * i / rings
@@ -100,7 +97,7 @@ def sphere(center, r, seg=10, rings=7):
     return V, N, F
 
 
-def capsule(a, b, r, seg=8, rings=2):
+def capsule(a, b, r, seg=7, rings=2):
     ax, u, v = basis(sub(b, a))
     L = math.sqrt(sum((b[i] - a[i]) ** 2 for i in range(3)))
     prof = []
@@ -116,15 +113,13 @@ def capsule(a, b, r, seg=8, rings=2):
         for j in range(seg):
             th = 2 * math.pi * j / seg
             radial = add(mul(u, math.cos(th)), mul(v, math.sin(th)))
-            p = add(add(a, mul(ax, along)), mul(radial, rad))
-            V.append(p)
+            V.append(add(add(a, mul(ax, along)), mul(radial, rad)))
             if along < 0.0:
-                n = norm(add(mul(radial, rad), mul(ax, along)))
+                N.append(norm(add(mul(radial, rad), mul(ax, along))))
             elif along > L:
-                n = norm(add(mul(radial, rad), mul(ax, along - L)))
+                N.append(norm(add(mul(radial, rad), mul(ax, along - L))))
             else:
-                n = radial
-            N.append(n)
+                N.append(radial)
     rows = len(prof)
     for i in range(rows - 1):
         for j in range(seg):
@@ -183,9 +178,7 @@ def box(center, size, rot=0.0):
     cy, sy = math.cos(rot), math.sin(rot)
     raw = [(-w, -h, -d), (w, -h, -d), (w, h, -d), (-w, h, -d),
            (-w, -h, d), (w, -h, d), (w, h, d), (-w, h, d)]
-    V = []
-    for x, y, z in raw:
-        V.append((center[0] + x * cy + z * sy, center[1] + y, center[2] - x * sy + z * cy))
+    V = [(center[0] + x * cy + z * sy, center[1] + y, center[2] - x * sy + z * cy) for x, y, z in raw]
     F = [(0, 3, 2), (0, 2, 1), (4, 5, 6), (4, 6, 7), (0, 4, 7), (0, 7, 3),
          (1, 2, 6), (1, 6, 5), (0, 1, 5), (0, 5, 4), (3, 7, 6), (3, 6, 2)]
     return flat_mesh(V, F)
@@ -203,7 +196,7 @@ def octa(center, r):
     return flat_mesh(V, F)
 
 
-def terrain(center, radius, seg=48, rings=8, height=None):
+def terrain(center, radius, seg=56, rings=10, height=None):
     height = height or (lambda x, z: 0.0)
     V, F = [], []
     V.append((center[0], center[1] + height(0, 0), center[2]))
@@ -225,13 +218,9 @@ def terrain(center, radius, seg=48, rings=8, height=None):
     return V, smooth_normals(V, F), F
 
 
-# ---------------------------------------------------------------- escena
 class Scene:
     def __init__(self):
-        self.V = []
-        self.N = []
-        self.T = []
-        self.M = []
+        self.V, self.N, self.T, self.M = [], [], [], []
 
     def material(self, color, emissive=(0, 0, 0), spec=0.0, shin=26):
         self.M.append((color, emissive, spec, shin))
@@ -246,7 +235,26 @@ class Scene:
             self.T.append((base + a, base + b, base + c, mat))
 
 
-# ---------------------------------------------------------------- personajes
+SPUR = (0.0, -40.0)
+LAKE = (36.0, 30.0, 13.0)
+TOWN = (0.0, 14.0)
+CAMP = (-46.0, -16.0)
+
+
+def ground_h(x, z):
+    h = (math.sin(x * .052) * math.cos(z * .045) * 2.1 +
+         math.sin(x * .115 + z * .07) * .75 + math.cos(x * .021 - z * .031) * 1.3)
+    dt = math.hypot(x - TOWN[0], z - TOWN[1])
+    h *= max(0.0, min(1.0, (dt - 10) / 18)) * .8 + .2
+    dl = math.hypot(x - LAKE[0], z - LAKE[1])
+    if dl < LAKE[2] + 5:
+        h = min(h, -1.4 + max(0.0, dl - LAKE[2]) * .55)
+    dc = math.hypot(x - CAMP[0], z - CAMP[1])
+    if dc < 10:
+        h = max(h, 1.6 * (1 - dc / 10))
+    return h
+
+
 def human(sc, pos, face, pal, pose, scale=1.0):
     s = scale
     cf, sf = math.cos(face), math.sin(face)
@@ -262,38 +270,32 @@ def human(sc, pos, face, pal, pose, scale=1.0):
     hips = loc(0, hip_y, 0)
     chest = loc(0, hip_y + 0.55, lean * 0.35)
     head = loc(0, hip_y + 0.92, lean * 0.5)
+    m_arm, m_trim, m_cloth = pal['armor'], pal['trim'], pal['cloth']
+    m_skin, m_dark = pal['skin'], pal['dark']
 
-    m_arm = pal['armor']
-    m_trim = pal['trim']
-    m_cloth = pal['cloth']
-    m_skin = pal['skin']
-    m_dark = pal['dark']
-
-    sc.add(capsule(hips, chest, 0.25 * s, 10, 3), m_arm)
-    sc.add(sphere(loc(0, hip_y + 0.16, lean * 0.1), 0.26 * s, 9, 6), m_arm)
-    sc.add(capsule(loc(-0.30, hip_y + 0.60, 0), loc(0.30, hip_y + 0.60, 0), 0.13 * s, 8, 2), m_arm)
-
+    sc.add(capsule(hips, chest, 0.25 * s, 8, 2), m_arm)
+    sc.add(sphere(loc(0, hip_y + 0.16, lean * 0.1), 0.26 * s, 8, 5), m_arm)
+    sc.add(capsule(loc(-0.30, hip_y + 0.60, 0), loc(0.30, hip_y + 0.60, 0), 0.13 * s, 7, 1), m_arm)
     if pal['helm']:
-        sc.add(sphere(head, 0.21 * s, 10, 7), m_arm)
+        sc.add(sphere(head, 0.21 * s, 9, 6), m_arm)
         sc.add(box(loc(0, hip_y + 0.92, 0.19), (0.26 * s, 0.06 * s, 0.06 * s), face), pal['glow'])
-        sc.add(lathe([(0.10, 0.0), (0.06, 0.16), (0.0, 0.30)], loc(0, hip_y + 1.05, -0.02), 8), m_cloth)
-        sc.add(sphere(loc(0, hip_y + 1.32, -0.05), 0.035 * s, 6, 4), m_trim)
+        sc.add(lathe([(0.10, 0.0), (0.0, 0.30)], loc(0, hip_y + 1.05, -0.02), 7), m_cloth)
     else:
-        sc.add(sphere(head, 0.19 * s, 10, 7), m_skin)
-        sc.add(lathe([(0.26, 0.0), (0.18, 0.10), (0.0, 0.20)], loc(0, hip_y + 1.02, 0), 10), m_cloth)
+        sc.add(sphere(head, 0.19 * s, 9, 6), m_skin)
+        sc.add(lathe([(0.26, 0.0), (0.0, 0.20)], loc(0, hip_y + 1.02, 0), 8), m_cloth)
 
     def arm(side, ang, bend):
         sh = loc(0.30 * side, hip_y + 0.60, 0)
         d = (math.sin(ang), -math.cos(ang), 0.0)
-        el = loc(0.30 * side + d[0] * 0.34, hip_y + 0.60 + d[1] * 0.34, d[2] * 0.34 + lean * 0.2)
+        el = loc(0.30 * side + d[0] * 0.34, hip_y + 0.60 + d[1] * 0.34, lean * 0.2)
         a2 = ang + bend
         hd = loc(0.30 * side + d[0] * 0.34 + math.sin(a2) * 0.32,
                  hip_y + 0.60 + d[1] * 0.34 - math.cos(a2) * 0.32,
-                 d[2] * 0.34 + math.sin(a2) * 0.12 + lean * 0.3)
-        sc.add(sphere(sh, 0.15 * s, 8, 5), m_arm)
-        sc.add(capsule(sh, el, 0.085 * s, 8, 2), m_arm)
-        sc.add(capsule(el, hd, 0.075 * s, 8, 2), m_arm if pal['helm'] else m_skin)
-        sc.add(sphere(hd, 0.085 * s, 8, 5), m_arm if pal['helm'] else m_skin)
+                 math.sin(a2) * 0.12 + lean * 0.3)
+        sc.add(sphere(sh, 0.15 * s, 7, 4), m_arm)
+        sc.add(capsule(sh, el, 0.085 * s, 7, 1), m_arm)
+        sc.add(capsule(el, hd, 0.075 * s, 7, 1), m_arm if pal['helm'] else m_skin)
+        sc.add(sphere(hd, 0.085 * s, 7, 4), m_arm if pal['helm'] else m_skin)
         return hd
 
     hand_r = arm(1, pose.get('armR', 0.15), pose.get('elbowR', -0.2))
@@ -305,9 +307,9 @@ def human(sc, pos, face, pal, pose, scale=1.0):
         a2 = ang - knee
         ft = loc(0.14 * side + math.sin(ang) * 0.42 + math.sin(a2) * 0.40,
                  hip_y - 0.05 - math.cos(ang) * 0.42 - math.cos(a2) * 0.40, 0.02)
-        sc.add(capsule(hp, kn, 0.11 * s, 8, 2), m_arm if pal['helm'] else m_cloth)
-        sc.add(capsule(kn, ft, 0.095 * s, 8, 2), m_dark)
-        sc.add(sphere(add(ft, rel(0, 0, 0.05)), 0.11 * s, 8, 5), m_dark)
+        sc.add(capsule(hp, kn, 0.11 * s, 7, 1), m_arm if pal['helm'] else m_cloth)
+        sc.add(capsule(kn, ft, 0.095 * s, 7, 1), m_dark)
+        sc.add(sphere(add(ft, rel(0, 0, 0.05)), 0.11 * s, 7, 4), m_dark)
 
     leg(1, pose.get('legL', 0.0), pose.get('kneeL', 0.0))
     leg(-1, pose.get('legR', 0.0), pose.get('kneeR', 0.0))
@@ -315,270 +317,386 @@ def human(sc, pos, face, pal, pose, scale=1.0):
     if pal['cape']:
         sc.add(quad(loc(-0.26, hip_y + 0.66, -0.16), loc(0.26, hip_y + 0.66, -0.16),
                     loc(0.36, hip_y - 0.30, -0.34), loc(-0.36, hip_y - 0.30, -0.34)), pal['cape'])
-
     if pal.get('sword'):
         tipdir = norm(sub(loc(0.55, hip_y + 1.35, 0.55), hand_r)) if pose.get('sword_up') else norm(rel(0, -1, 0.12))
-        sc.add(capsule(add(hand_r, mul(tipdir, -0.10 * s)), add(hand_r, mul(tipdir, 0.12 * s)), 0.035 * s, 6, 2), m_dark)
+        sc.add(capsule(add(hand_r, mul(tipdir, -0.10 * s)), add(hand_r, mul(tipdir, 0.12 * s)), 0.035 * s, 5, 1), m_dark)
         sc.add(box(add(hand_r, mul(tipdir, 0.14 * s)), (0.26 * s, 0.05 * s, 0.05 * s), face), m_trim)
         tip = add(hand_r, mul(tipdir, 0.95 * s))
-        sc.add(capsule(add(hand_r, mul(tipdir, 0.16 * s)), tip, 0.035 * s, 6, 2), pal['steel'])
-        sc.add(lathe([(0.035, 0.0), (0.0, 0.12)], tip, 6), pal['steel'])
+        sc.add(capsule(add(hand_r, mul(tipdir, 0.16 * s)), tip, 0.035 * s, 5, 1), pal['steel'])
     if pal.get('shield'):
         c = add(hand_l, rel(-0.10, -0.05, 0.06))
-        sc.add(lathe([(0.0, -0.05), (0.28, -0.02), (0.30, 0.02), (0.0, 0.05)], c, 12), pal['cape'] or m_cloth)
-        sc.add(sphere(add(c, rel(-0.05, 0, 0)), 0.07 * s, 8, 5), m_trim)
-
+        sc.add(lathe([(0.0, -0.05), (0.28, -0.02), (0.30, 0.02), (0.0, 0.05)], c, 10), pal['cape'] or m_cloth)
+        sc.add(sphere(add(c, rel(-0.05, 0, 0)), 0.07 * s, 7, 4), m_trim)
     tool = pal.get('tool')
     if tool == 'hammer':
         end = add(hand_r, rel(0.30, -0.30, 0.25))
-        sc.add(capsule(hand_r, end, 0.03 * s, 6, 2), m_dark)
+        sc.add(capsule(hand_r, end, 0.03 * s, 5, 1), m_dark)
         sc.add(box(end, (0.22 * s, 0.14 * s, 0.14 * s), face), pal['steel'])
     elif tool == 'lute':
         c = add(hand_r, rel(-0.18, 0.05, 0.22))
-        sc.add(sphere(c, 0.20 * s, 9, 6), m_cloth)
-        sc.add(capsule(c, add(c, rel(0.05, 0.35, -0.1)), 0.035 * s, 6, 2), m_dark)
+        sc.add(sphere(c, 0.20 * s, 8, 5), m_cloth)
+        sc.add(capsule(c, add(c, rel(0.05, 0.35, -0.1)), 0.035 * s, 5, 1), m_dark)
     elif tool == 'basket':
         c = add(hand_r, rel(-0.16, -0.02, 0.20))
-        sc.add(lathe([(0.14, 0.0), (0.20, 0.16)], c, 10), m_cloth)
-        sc.add(sphere(add(c, (0, 0.18 * s, 0)), 0.07 * s, 8, 5), pal['glow'])
+        sc.add(lathe([(0.14, 0.0), (0.20, 0.16)], c, 8), m_cloth)
     elif tool == 'spear':
-        sc.add(capsule(add(hand_r, rel(0, -0.7, 0)), add(hand_r, rel(0, 0.9, 0)), 0.03 * s, 6, 2), m_dark)
-        sc.add(lathe([(0.07, 0.0), (0.0, 0.24)], add(hand_r, rel(0, 0.9, 0)), 8), pal['steel'])
+        sc.add(capsule(add(hand_r, rel(0, -0.7, 0)), add(hand_r, rel(0, 0.9, 0)), 0.03 * s, 5, 1), m_dark)
+        sc.add(lathe([(0.07, 0.0), (0.0, 0.24)], add(hand_r, rel(0, 0.9, 0)), 6), pal['steel'])
     elif tool == 'book':
         sc.add(box(add(hand_r, rel(-0.18, 0.02, 0.24)), (0.30 * s, 0.05 * s, 0.22 * s), face), m_cloth)
     elif tool == 'broom':
         end = add(hand_r, rel(0.18, -0.75, 0.30))
-        sc.add(capsule(hand_r, end, 0.03 * s, 6, 2), m_dark)
-        sc.add(lathe([(0.02, 0.0), (0.16, -0.22)], end, 8), m_cloth)
+        sc.add(capsule(hand_r, end, 0.03 * s, 5, 1), m_dark)
+        sc.add(lathe([(0.02, 0.0), (0.16, -0.22)], end, 6), m_cloth)
     elif tool == 'rod':
-        sc.add(capsule(hand_r, add(hand_r, rel(0.55, 0.55, 0.75)), 0.022 * s, 6, 2), m_dark)
+        sc.add(capsule(hand_r, add(hand_r, rel(0.55, 0.55, 0.75)), 0.022 * s, 5, 1), m_dark)
     return add(head, (0, 0.35 * s, 0))
 
 
-# ---------------------------------------------------------------- reino
 def build_scene(repos, biome, weather, seed=90210):
     rng = random.Random(seed)
     sc = Scene()
     meta = {'towers': [], 'chars': [], 'anchors': {}}
 
-    stone = sc.material(lin('#4A3242'), spec=0.06)
-    stone_d = sc.material(lin('#2A1A24'))
-    roof = sc.material(lin(biome['roof_mid']), lin(biome['roof_dark']), 0.12)
-    roof_l = sc.material(lin(biome['roof_light']), lin('#3A0512'), 0.15)
+    stone = sc.material(lin('#6E6A62'), spec=0.05)
+    darkstone = sc.material(lin('#3A3436'))
+    white = sc.material(lin('#DDD7C7'), spec=0.08)
+    plaster = sc.material(lin('#D8C7A8'))
+    timber = sc.material(lin('#4A3222'))
+    tile = sc.material(lin('#8E2438'), lin('#2A0208'), 0.1)
+    slate = sc.material(lin('#44566A'), spec=0.15)
     gold = sc.material(lin('#B8912A'), lin('#FFD700'), 0.85, 60)
-    wood = sc.material(lin('#5A3A22'))
-    wood_d = sc.material(lin('#3A2416'))
-    ground = sc.material(lin('#3A1424'))
-    rock = sc.material(lin('#241019'))
-    leaf = sc.material(lin('#8B1030'), lin('#2A0210'))
-    win = sc.material(lin('#12080C'), lin('#FFC966'))
+    win = sc.material(lin('#120A06'), lin('#FFC966'))
     ember = sc.material(lin('#1A0A06'), lin('#FF6B3D'))
-    water = sc.material(lin('#10202E'), lin('#0E3A52'), 0.6, 90)
-    crop = sc.material(lin('#7A8B3A'))
-    canvas_m = sc.material(lin('#B01030'))
+    ground = sc.material(lin('#33402C'))
+    sand = sc.material(lin('#6B5A3A'))
+    water = sc.material(lin('#0E2E42'), lin('#0E3A52'), 0.7, 90)
+    leafR = sc.material(lin('#8E1A38'), lin('#2A0210'))
+    leafG = sc.material(lin('#27492F'))
+    trunk = sc.material(lin('#4A3222'))
+    rock = sc.material(lin('#4A4640'))
+    mountain = sc.material(lin('#2E2A32'))
+    snowm = sc.material(lin('#C9C4D0'), spec=0.2)
+    crop = sc.material(lin('#8A9B44'))
+    canvasm = sc.material(lin('#B01030'))
     steel = sc.material(lin('#C9D2E0'), spec=0.9, shin=80)
     arcane = sc.material(lin('#1C0F28'), lin('#A78BFA'))
     ice = sc.material(lin('#12222E'), lin('#38BDF8'))
+    dirt = sc.material(lin('#5A4632'))
 
-    R = 13.0
+    sc.add(terrain((0, 0, 0), 96, 60, 11, ground_h), ground)
+    sc.add(terrain((LAKE[0], -0.55, LAKE[1]), LAKE[2] + 1.5, 30, 3), water)
+    sc.add(terrain((LAKE[0], -0.6, LAKE[1]), LAKE[2] + 4, 26, 2), sand)
 
-    def hills(x, z):
-        d = math.sqrt(x * x + z * z) / R
-        return (math.sin(x * 0.42) * math.cos(z * 0.37) * 0.22 +
-                math.sin(x * 0.9 + z * 0.6) * 0.08) * max(0.0, 1.0 - d * 0.55)
+    # montañas lejanas
+    for i in range(18):
+        a = i / 18 * math.pi * 2 + rng.uniform(-.1, .1)
+        r = 96 + rng.random() * 26
+        x, z = math.cos(a) * r, math.sin(a) * r
+        h = 26 + rng.random() * 40
+        w = 17 + rng.random() * 12
+        sc.add(lathe([(w, 0), (w * .35, h * .7), (0.02, h)], (x, -4, z), 9), mountain)
+        sc.add(lathe([(w * .3, 0), (0.02, h * .28)], (x, -4 + h * .72, z), 9), snowm)
 
-    sc.add(terrain((0, 0, 0), R, 54, 9, hills), ground)
-    prof = [(R, -0.15), (R * .94, -1.1), (R * .82, -2.0), (R * .70, -3.1), (R * .55, -4.0),
-            (R * .40, -5.1), (R * .26, -5.9), (R * .13, -6.8), (0.02, -7.6)]
-    prof = [(r * (0.94 + rng.random() * 0.12), y) for r, y in prof]
-    sc.add(lathe(prof, (0, 0, 0), 28, caps=False), rock)
-    sc.add(lathe([(R + .06, 0.0), (R + .12, 0.10), (R + .06, 0.2)], (0, 0, 0), 54, caps=False), gold)
+    # caminos
+    def road(pts, w):
+        for i in range(len(pts) - 1):
+            a, b = pts[i], pts[i + 1]
+            mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            ln = math.hypot(b[0] - a[0], b[1] - a[1])
+            ang = math.atan2(b[1] - a[1], b[0] - a[0])
+            sc.add(box((mx, ground_h(mx, mz) + .06, mz), (ln, .12, w), -ang), dirt)
 
-    gate_dir = math.atan2(-4.0, 11.5)
-    for i in range(26):
-        a = i / 26 * math.pi * 2
-        if abs((a - gate_dir + math.pi) % (2 * math.pi) - math.pi) < 0.30:
+    road([(0, 44), (0, 30), (0, 15), (0, 2), (0, -8)], 4.2)
+    road([(0, 15), (10, 17), (18, 12), (21, 7), (27, 16), (24, 28)], 3.2)
+    road([(0, 15), (-10, 14), (-20, 18), (-25, 28)], 3)
+    road([(0, 15), (-12, 10), (-24, 4), (-38, -6), (-46, -14)], 2.8)
+
+    # muralla
+    gaps = [(math.pi / 2, .13), (0.0, .11), (math.pi, .11)]
+
+    def in_gap(a):
+        for g, w in gaps:
+            if abs((a - g + math.pi) % (2 * math.pi) - math.pi) < w:
+                return True
+        return False
+
+    WR = 38.0
+    for i in range(52):
+        a = (i + .5) / 52 * math.pi * 2
+        if in_gap(a):
             continue
-        x, z = math.cos(a) * 12.3, math.sin(a) * 12.3
-        sc.add(box((x, 0.75, z), (2.0, 1.5, 0.55), -a + math.pi / 2), stone_d)
-        for k in (-0.6, 0.0, 0.6):
-            sc.add(box((x + math.cos(a + math.pi / 2) * k, 1.65, z + math.sin(a + math.pi / 2) * k),
-                       (0.42, 0.4, 0.6), -a + math.pi / 2), stone)
-    for a in (gate_dir - 0.34, gate_dir + 0.34):
-        x, z = math.cos(a) * 12.3, math.sin(a) * 12.3
-        sc.add(lathe([(0.85, 0), (0.8, 2.6), (0.95, 2.8)], (x, 0, z), 12), stone)
-        sc.add(lathe([(1.15, 0), (0.0, 1.5)], (x, 2.8, z), 12), roof)
-        sc.add(sphere((x, 4.4, z), 0.14, 8, 5), gold)
-
-    sc.add(lathe([(3.0, 0), (2.9, 0.4), (2.75, 4.6), (3.05, 4.9)], (0, 0, 0), 20), stone)
+        x, z = math.cos(a) * WR, 6 + math.sin(a) * WR
+        y = ground_h(x, z)
+        sc.add(box((x, y + 2.3, z), (4.7, 5, 1.6), -a + math.pi / 2), stone)
+        for k in (-1.5, 0, 1.5):
+            sc.add(box((x + math.cos(a + math.pi / 2) * k, y + 5.1, z + math.sin(a + math.pi / 2) * k),
+                       (.7, .7, 1.7), -a + math.pi / 2), stone)
     for i in range(12):
         a = i / 12 * math.pi * 2
-        sc.add(box((math.cos(a) * 2.85, 5.15, math.sin(a) * 2.85), (0.5, 0.55, 0.5), -a), stone)
-    sc.add(lathe([(1.7, 0), (1.6, 3.2), (1.85, 3.45)], (0, 4.9, 0), 16), stone)
-    sc.add(lathe([(2.25, 0), (0.9, 1.7), (0.0, 2.7)], (0, 8.3, 0), 16), roof)
-    sc.add(sphere((0, 11.15, 0), 0.20, 10, 7), gold)
-    sc.add(capsule((0, 11.3, 0), (0, 12.5, 0), 0.05, 6, 2), gold)
-    sc.add(quad((0, 12.5, 0), (0, 11.85, 0), (1.15, 12.05, 0.15), (1.15, 12.4, 0.15)), canvas_m)
-    for i in range(6):
-        a = i / 6 * math.pi * 2 + 0.4
-        sc.add(box((math.cos(a) * 2.78, 3.0, math.sin(a) * 2.78), (0.55, 1.1, 0.12), -a + math.pi / 2), win)
+        if in_gap(a):
+            continue
+        x, z = math.cos(a) * WR, 6 + math.sin(a) * WR
+        y = ground_h(x, z)
+        sc.add(lathe([(2.1, 0), (1.9, 7.4)], (x, y, z), 12), stone)
+        sc.add(lathe([(2.9, 0), (0.02, 2.2)], (x, y + 7.4, z), 12), slate)
+        sc.add(sphere((x, y + 9.8, z), .22, 7, 4), gold)
+    for ga, _ in gaps:
+        for s in (-1, 1):
+            a = ga + s * .15
+            x, z = math.cos(a) * WR, 6 + math.sin(a) * WR
+            y = ground_h(x, z)
+            sc.add(lathe([(2.6, 0), (2.3, 9.4)], (x, y, z), 12), stone)
+            sc.add(lathe([(3.4, 0), (0.02, 2.8)], (x, y + 9.4, z), 12), tile)
+            sc.add(sphere((x, y + 12.4, z), .28, 7, 4), gold)
+
+    # Ciudadela Blanca
+    spur_prof = [(26, 0), (25, 2), (24, 4), (21, 4.6), (21, 8), (18, 8.6), (18, 12), (15, 12.6),
+                 (15, 16), (12, 16.6), (12, 20), (9, 20.6), (9, 24), (6.5, 24.6), (6.5, 28), (0.02, 28.2)]
+    sc.add(lathe(spur_prof, (SPUR[0], 0, SPUR[1]), 40), rock)
+    tiers = [(4, 24), (8, 21), (12, 18), (16, 15), (20, 12), (24, 9)]
+    for ti, (ty, tr) in enumerate(tiers):
+        for i in range(26):
+            a = math.pi * .86 + i / 25 * math.pi * 1.28
+            if abs(a - math.pi * 1.5) < .1:
+                continue
+            x = SPUR[0] + math.cos(a) * (tr - .7)
+            z = SPUR[1] - math.sin(a) * (tr - .7)
+            sc.add(box((x, ty + 1.3, z), (2.2, 2.6, .9), -a + math.pi / 2), white)
+            if i % 3 == 0:
+                sc.add(box((x, ty + 2.85, z), (.5, .5, 1), -a + math.pi / 2), white)
+        for a in (math.pi * .86, math.pi * 2.14, math.pi * 1.4, math.pi * 1.6):
+            x = SPUR[0] + math.cos(a) * (tr - .7)
+            z = SPUR[1] - math.sin(a) * (tr - .7)
+            sc.add(lathe([(1.15, 0), (1.0, 4.4)], (x, ty, z), 10), white)
+            sc.add(lathe([(1.6, 0), (0.02, 1.7)], (x, ty + 4.4, z), 10), slate)
+            sc.add(sphere((x, ty + 6.2, z), .16, 6, 4), gold)
+        for k in range(3 + ti % 2):
+            a = math.pi * (1.05 + k * .32)
+            rr = tr * .55
+            x = SPUR[0] + math.cos(a) * rr
+            z = SPUR[1] - math.sin(a) * rr
+            sc.add(box((x, ty + .85, z), (2.2, 1.7, 2), -a), white)
+            sc.add(lathe([(1.6, 0), (0.02, 1.1)], (x, ty + 1.7, z), 4), slate)
+            sc.add(box((x, ty + .9, z + 1.02), (.4, .45, .08), -a), win)
+    for i in range(18):
+        t = i / 18
+        sc.add(box((0, t * 4 + .2, -8 - t * 8.4), (7.2, .42, .8), 0), white)
+    sc.add(lathe([(2.5, 0), (2.3, 12)], (0, 28, SPUR[1]), 16), white)
+    sc.add(lathe([(3.2, 0), (0.02, 6.4)], (0, 40.4, SPUR[1]), 16), slate)
+    sc.add(sphere((0, 47.2, SPUR[1]), .34, 8, 5), gold)
+    sc.add(capsule((0, 47.4, SPUR[1]), (0, 50.4, SPUR[1]), .07, 5, 1), gold)
+    sc.add(quad((0, 50.4, SPUR[1]), (0, 48.6, SPUR[1]), (2.4, 49, SPUR[1] + .2), (2.4, 50.2, SPUR[1] + .2)), canvasm)
     for i in range(4):
         a = i / 4 * math.pi * 2 + math.pi / 4
-        x, z = math.cos(a) * 3.6, math.sin(a) * 3.6
-        sc.add(lathe([(0.85, 0), (0.8, 3.6), (0.95, 3.8)], (x, 0, z), 12), stone)
-        sc.add(lathe([(1.2, 0), (0.0, 1.5)], (x, 3.8, z), 12), roof_l)
-        sc.add(sphere((x, 5.35, z), 0.12, 8, 5), gold)
-        sc.add(box((x * 1.06, 2.2, z * 1.06), (0.36, 0.7, 0.1), -a + math.pi / 2), win)
-    sc.add(box((0, 1.15, 2.95), (1.5, 2.3, 0.2), 0), stone_d)
-    for sx in (-1.35, 1.35):
-        sc.add(capsule((sx, 0, 3.1), (sx, 1.7, 3.1), 0.06, 6, 2), wood_d)
-        sc.add(sphere((sx, 1.85, 3.1), 0.16, 8, 5), ember)
+        x, z = math.cos(a) * 3.4, SPUR[1] + math.sin(a) * 3.4
+        sc.add(lathe([(.85, 0), (.75, 6.8)], (x, 28, z), 9), white)
+        sc.add(lathe([(1.2, 0), (0.02, 1.9)], (x, 34.8, z), 9), slate)
+    for i in range(6):
+        x = (i - 2.5) * 4.2
+        sc.add(lathe([(1.1, 0), (.7, 14)], (x, 0, SPUR[1] + 22.5), 8), white)
+    sc.add(box((0, 5.7, SPUR[1] + 23.4), (9, 3.4, 3), 0), white)
+    sc.add(box((0, 5.6, SPUR[1] + 25), (4.6, 3.2, .3), 0), darkstone)
+    sc.add(sphere((-3.2, 5.6, SPUR[1] + 25.4), .3, 7, 4), ember)
+    sc.add(sphere((3.2, 5.6, SPUR[1] + 25.4), .3, 7, 4), ember)
 
+    # aldea
+    def house(x, z, ry, s, big=False):
+        y = ground_h(x, z)
+        w, h, d = 3.4 * s, 2.2 * s, 3 * s
+        sc.add(box((x, y + h / 2, z), (w, h, d), ry), plaster)
+        top = y + h
+        if big:
+            sc.add(box((x, y + h + h * .41, z), (w * 1.1, h * .82, d * 1.1), ry), plaster)
+            sc.add(box((x, y + h + .04, z), (w * 1.14, .14, d * 1.14), ry), timber)
+            top = y + h + h * .82
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                lx, lz = sx * w / 2, sz * d / 2
+                px = x + lx * math.cos(ry) + lz * math.sin(ry)
+                pz = z - lx * math.sin(ry) + lz * math.cos(ry)
+                sc.add(capsule((px, y, pz), (px, top, pz), .1 * s, 5, 1), timber)
+        sc.add(lathe([(w * .78, 0), (0.02, 1.5 * s)], (x, top, z), 4), tile)
+        sc.add(box((x, y + h * .55, z), (w * 1.02, .12, d * 1.02), ry), timber)
+        dx = x + math.sin(ry) * (d / 2 + .03)
+        dz = z + math.cos(ry) * (d / 2 + .03)
+        sc.add(box((dx, y + .75, dz), (.85, 1.5, .12), ry), timber)
+        for sx in (-1, 1):
+            lx = sx * w * .3
+            wx = x + lx * math.cos(ry) + math.sin(ry) * (d / 2 + .03)
+            wz = z - lx * math.sin(ry) + math.cos(ry) * (d / 2 + .03)
+            sc.add(box((wx, y + 1.45, wz), (.55, .6, .1), ry), win)
+            if big:
+                sc.add(box((wx, y + h + h * .45, wz), (.5, .55, .1), ry), win)
+        cx = x + math.cos(ry) * w * .3 - math.sin(ry) * d * .25
+        cz = z - math.sin(ry) * w * .3 - math.cos(ry) * d * .25
+        sc.add(capsule((cx, top, cz), (cx, top + 1.8, cz), .24, 6, 1), darkstone)
+        meta['anchors'].setdefault('chimneys', []).append((cx, top + 2, cz))
+
+    for x, z, ry, s in [(-9, 8, .4, 1), (-14, 15, 1.1, 1.1), (-6, 24, -.3, .95), (8, 25, 2.4, 1.05),
+                        (14, 12, -1.2, 1), (16, 22, .7, .9), (-18, 26, .2, 1.1), (6, 6, 2.9, 1),
+                        (-12, 3, 1.7, 1.05), (18, 4, -.7, .95), (-20, 10, .9, 1), (12, 32, 2.1, 1.05),
+                        (-4, 33, .1, .9), (-22, 20, 1.4, 1), (22, 16, -2.2, .95), (-27, 12, .6, 1.05),
+                        (24, 26, 1.9, .9), (-16, 34, -.9, 1), (4, 36, 3, .95), (-24, 34, .4, 1)]:
+        house(x, z, ry, s, True)
+    house(-13, 24, .5, 1.5, True)
+
+    # plaza
+    fy = ground_h(0, 15)
+    sc.add(lathe([(3.2, 0), (3.2, .7)], (0, fy, 15), 18), stone)
+    sc.add(terrain((0, fy + .72, 15), 2.7, 18, 2), water)
+    sc.add(capsule((0, fy, 15), (0, fy + 2.3, 15), .35, 8, 1), stone)
+    sc.add(sphere((0, fy + 2.6, 15), .5, 9, 6), gold)
+    for sx, sz, i in [(7.5, 12, 0), (10, 16, 1), (5, 19, 2), (-8, 17, 3)]:
+        y = ground_h(sx, sz)
+        for dx, dz in ((-.8, -.6), (.8, -.6), (-.8, .6), (.8, .6)):
+            sc.add(capsule((sx + dx, y, sz + dz), (sx + dx, y + 1.6, sz + dz), .08, 5, 1), timber)
+        sc.add(box((sx, y + 1.66, sz), (2.2, .12, 1.8), i * .3), canvasm)
+        sc.add(box((sx, y + .95, sz), (2, .16, 1.4), i * .3), timber)
+    fyy = ground_h(0, 22)
+    sc.add(lathe([(.5, 0), (.2, .6), (0.02, 1.1)], (0, fyy, 22), 9), ember)
+    for bx, bz, br in [(-3.4, 22, .3), (3.4, 22, -.3), (0, 26, 0)]:
+        y = ground_h(bx, bz)
+        sc.add(box((bx, y + .45, bz), (1.8, .14, .55), br), timber)
+    ay = ground_h(-10, 11)
+    sc.add(box((-10, ay + .28, 11), (1, .55, .55), 0), darkstone)
+    sc.add(sphere((-11.4, ay + .5, 11), .34, 8, 5), ember)
+    cy2 = ground_h(-6.5, 19)
+    sc.add(lathe([(1.1, 0), (1.1, .8)], (-6.5, cy2, 19), 12), darkstone)
+    wy = ground_h(12, 19)
+    sc.add(lathe([(1.2, 0), (1.2, .9)], (12, wy, 19), 12), stone)
+    sc.add(lathe([(1.7, 0), (0.02, .7)], (12, wy + 2.1, 19), 10), tile)
+    ty2 = ground_h(-15, 4)
+    sc.add(box((-15, ty2 + 1.7, 4), (5, 3.4, 4), 0), white)
+    sc.add(lathe([(3.4, 0), (0.02, 2)], (-15, ty2 + 3.4, 4), 4), slate)
+    sc.add(lathe([(1, 0), (.9, 5)], (-15, ty2 + 3.4, 2.6), 10), white)
+    sc.add(lathe([(1.5, 0), (0.02, 2.4)], (-15, ty2 + 8.4, 2.6), 10), slate)
+    my = ground_h(-33, 25)
+    sc.add(lathe([(2.2, 0), (1.9, 6.8)], (-33, my, 25), 12), stone)
+    sc.add(lathe([(2.8, 0), (0.02, 2)], (-33, my + 6.8, 25), 12), tile)
+    for i in range(4):
+        a = i / 4 * math.pi * 2 + .4
+        sc.add(box((-33 + math.cos(a) * 2.4, my + 6.2 + math.sin(a) * 2.4, 27.4),
+                   (.35, 5.2, .12), 0), timber)
+
+    # muelle y puente
+    for i in range(9):
+        sc.add(box((19.6 + i * .95, .3, 29.5), (.9, .16, 3.4), 0), timber)
+    by = ground_h(21, 7)
+    sc.add(box((21, by + 2.6, 7), (8, .4, 3.6), 0), stone)
+    for s in (-1, 1):
+        sc.add(box((21, by + 3, 7 + s * 1.7), (8, .6, .3), 0), stone)
+    for i in range(9):
+        t = i / 8
+        sc.add(box((21, by - .4 + math.sin(t * math.pi) * 2.4, 7), (.9, .5, 3.4), 0), stone)
+
+    # campamento rival
+    cyp = ground_h(CAMP[0], CAMP[1])
+    for dx, dz, m in ((-2.4, -1.6, arcane), (2.6, -.6, ice), (.4, 2.6, arcane)):
+        sc.add(lathe([(2.4, 0), (0.02, 2.6)], (CAMP[0] + dx, cyp, CAMP[1] + dz), 10), m)
+    for i in range(14):
+        a = i / 14 * math.pi * 2
+        sc.add(capsule((CAMP[0] + math.cos(a) * 7, cyp, CAMP[1] + math.sin(a) * 7),
+                       (CAMP[0] + math.cos(a) * 7, cyp + 2.2, CAMP[1] + math.sin(a) * 7), .14, 5, 1), timber)
+    sc.add(lathe([(.45, 0), (0.02, .9)], (CAMP[0] + 3.4, cyp, CAMP[1] + 2), 8), arcane)
+
+    # granja
+    for r in range(8):
+        for c in range(14):
+            x, z = -30 + c * .7, 25 + r * .8
+            sc.add(lathe([(.13, 0), (0.02, .7)], (x, ground_h(x, z), z), 5), crop)
+
+    # bosque
+    def tree(x, z, s, pine=False):
+        y = ground_h(x, z)
+        sc.add(capsule((x, y, z), (x, y + 2.3 * s, z), .2 * s, 6, 1), trunk)
+        if pine:
+            for i in range(3):
+                sc.add(lathe([(1.5 * s - i * .34 * s, 0), (0.02, 2 * s)],
+                             (x, y + 2 * s + i * 1.1 * s, z), 8), leafG)
+        else:
+            for i in range(2):
+                sc.add(sphere((x + (i - .5) * .5 * s, y + 2.7 * s + i * .7 * s, z + (i % 2 - .5) * .4 * s),
+                              (1.15 - i * .25) * s, 8, 5), leafR)
+
+    clusters = [(-42, 4, 20), (-30, -14, 16), (30, -18, 18), (46, 10, 16), (-52, 30, 14),
+                (12, 44, 12), (-14, 46, 12), (52, 42, 14), (-56, -24, 16), (24, -34, 14)]
+    placed = 0
+    guard = 0
+    while placed < 96 and guard < 4000:
+        guard += 1
+        cl = clusters[rng.randrange(len(clusters))]
+        a = rng.random() * math.pi * 2
+        r = math.sqrt(rng.random()) * cl[2]
+        x, z = cl[0] + math.cos(a) * r, cl[1] + math.sin(a) * r
+        if math.hypot(x, z) > 88:
+            continue
+        if math.hypot(x - TOWN[0], z - TOWN[1]) < 22:
+            continue
+        if math.hypot(x - LAKE[0], z - LAKE[1]) < LAKE[2] + 3:
+            continue
+        if math.hypot(x - SPUR[0], z - SPUR[1]) < 28:
+            continue
+        if math.hypot(x + 25, z - 29) < 10:
+            continue
+        tree(x, z, .8 + rng.random() * .8, pine=rng.random() < .35)
+        placed += 1
+    for i in range(40):
+        a = rng.random() * math.pi * 2
+        r = 26 + rng.random() * 56
+        x, z = math.cos(a) * r, math.sin(a) * r
+        sc.add(octa((x, ground_h(x, z), z), .4 + rng.random() * 1.1), rock)
+
+    # torres de repositorios
     lang_col = {'Python': '#DC143C', 'JavaScript': '#F59E0B', 'TypeScript': '#6366F1',
                 'C++': '#B91C1C', 'C': '#9F1239', 'HTML': '#FF6B3D', 'CSS': '#38BDF8',
                 'Shell': '#34D399', 'PowerShell': '#60A5FA'}
     active = [r for r in repos if not r.get('fork')][:7]
     for i, repo in enumerate(active):
-        a = i / max(1, len(active)) * math.pi * 2 + 0.55
-        rad = 8.0 + (i % 2) * 1.1
-        x, z = math.cos(a) * rad, math.sin(a) * rad
+        a = i / max(1, len(active)) * math.pi * 2 + .4
+        rad = 25 + (i % 2) * 3
+        x, z = TOWN[0] + math.cos(a) * rad, TOWN[1] + math.sin(a) * rad
+        y = ground_h(x, z)
         stars = repo.get('stargazers_count', repo.get('stars', 0)) or 0
         size = repo.get('size', 0) or 0
-        h = 2.6 + min(4.0, size / 900.0) + stars * 0.32
-        rr = 0.85 + (i % 3) * 0.08
-        sc.add(lathe([(rr, 0), (rr * .94, h * .5), (rr * .88, h), (rr * 1.06, h + .18)], (x, 0, z), 14), stone)
+        h = 5 + min(7, size / 600.0) + stars * .55
+        rr = 1.5 + (i % 3) * .16
+        sc.add(lathe([(rr, 0), (rr * .9, h)], (x, y, z), 16), stone)
+        sc.add(lathe([(rr * 1.12, 0), (rr * 1.12, .5)], (x, y + h, z), 16), stone)
         rm = sc.material(lin(lang_col.get(repo.get('language') or '', biome['roof_mid'])),
                          lin(biome['roof_dark']), 0.14)
-        sc.add(lathe([(rr * 1.45, 0), (rr * .5, 1.0), (0.0, 1.6)], (x, h + .18, z), 14), rm)
-        sc.add(sphere((x, h + 1.9, z), 0.13, 8, 5), gold)
-        for k in range(2):
-            ang = a + math.pi + (k - .5) * 0.7
-            sc.add(box((x + math.cos(ang) * rr * .95, h * (0.45 + k * 0.28), z + math.sin(ang) * rr * .95),
-                       (0.34, 0.6, 0.08), -ang + math.pi / 2), win)
+        sc.add(lathe([(rr * 1.35, 0), (0.02, 3.4)], (x, y + h + .5, z), 16), rm)
+        sc.add(sphere((x, y + h + 4.1, z), .3, 8, 5), gold)
+        for k in range(3):
+            ang = a + math.pi
+            sc.add(box((x + math.cos(ang) * rr * .95, y + h * (.3 + k * .22), z + math.sin(ang) * rr * .95),
+                       (.44, .8, .1), -ang + math.pi / 2), win)
         for s in range(min(stars, 4)):
             aa = s * 1.7 + i
-            sc.add(octa((x + math.cos(aa) * 1.15, h + 1.5 + s * 0.12, z + math.sin(aa) * 1.15), 0.13), gold)
-        meta['towers'].append({'name': repo['name'], 'pos': (x, h + 2.5, z), 'stars': stars})
+            sc.add(octa((x + math.cos(aa) * 1.6, y + h + 3.2 + s * .2, z + math.sin(aa) * 1.6), .16), gold)
+        meta['towers'].append({'name': repo['name'], 'pos': (x, y + h + 5.4, z), 'stars': stars})
 
-    chimneys = []
-    for hx, hz, rot in [(-9.5, 4.2, 0.5), (-7.2, 8.0, -0.4), (-10.4, -1.5, 1.2),
-                        (9.6, 3.0, -0.9), (6.4, 9.0, 0.3), (-4.0, -9.6, 2.1)]:
-        sc.add(box((hx, 0.85, hz), (2.3, 1.7, 1.9), rot), stone_d)
-        sc.add(lathe([(1.85, 0), (0.9, 0.9), (0.0, 1.5)], (hx, 1.7, hz), 4), roof)
-        sc.add(box((hx + math.sin(rot) * 1.0, 0.7, hz + math.cos(rot) * 1.0), (0.5, 1.2, 0.1), rot), wood_d)
-        sc.add(box((hx - math.sin(rot) * 0.9, 1.1, hz - math.cos(rot) * 0.9), (0.45, 0.45, 0.1), rot), win)
-        sc.add(capsule((hx + 0.7, 1.9, hz), (hx + 0.7, 2.9, hz), 0.16, 6, 2), stone_d)
-        chimneys.append((hx + 0.7, 3.0, hz))
-    meta['anchors']['chimneys'] = chimneys
+    # faroles
+    for i in range(16):
+        a = i / 16 * math.pi * 2
+        r = 13 + (i % 3) * 4
+        x, z = TOWN[0] + math.cos(a) * r, TOWN[1] + math.sin(a) * r
+        y = ground_h(x, z)
+        sc.add(capsule((x, y, z), (x, y + 2.4, z), .07, 5, 1), darkstone)
+        sc.add(octa((x, y + 2.6, z), .24), win)
 
-    for i, (sx, sz) in enumerate([(-6.0, 5.4), (-4.2, 6.6), (-7.6, 6.9)]):
-        for dx, dz in ((-.7, -.5), (.7, -.5), (-.7, .5), (.7, .5)):
-            sc.add(capsule((sx + dx, 0, sz + dz), (sx + dx, 1.5, sz + dz), 0.06, 6, 1), wood)
-        sc.add(box((sx, 1.58, sz), (1.9, 0.12, 1.5), 0.2 * i), canvas_m)
-        sc.add(box((sx, 0.9, sz), (1.7, 0.14, 1.2), 0.2 * i), wood)
-        sc.add(sphere((sx + .3, 1.05, sz), 0.12, 8, 5), gold)
-        sc.add(sphere((sx - .3, 1.05, sz + .2), 0.11, 8, 5), roof_l)
-
-    for r in range(4):
-        for c in range(6):
-            sc.add(lathe([(0.09, 0), (0.0, 0.45)], (6.6 + c * 0.42, 0.05, 5.4 + r * 0.5), 5), crop)
-    sc.add(capsule((9.4, 0, 6.2), (9.4, 1.7, 6.2), 0.07, 6, 1), wood_d)
-    sc.add(box((9.4, 1.35, 6.2), (1.0, 0.08, 0.08), 0), wood_d)
-    sc.add(sphere((9.4, 1.95, 6.2), 0.18, 8, 5), canvas_m)
-
-    for tx, tz in [(-9.8, -6.2), (-8.0, -8.0), (-10.6, -4.0), (-6.2, -6.8), (-11.2, -7.6)]:
-        h = 1.6 + rng.random() * 0.8
-        sc.add(capsule((tx, 0, tz), (tx, h, tz), 0.16, 6, 2), wood_d)
-        for k in range(3):
-            sc.add(sphere((tx + rng.uniform(-.3, .3), h + 0.35 + k * 0.42, tz + rng.uniform(-.3, .3)),
-                          0.75 - k * 0.16, 8, 6), leaf)
-
-    sc.add(terrain((8.2, 0.03, -6.0), 2.5, 22, 3), water)
-    for i in range(6):
-        sc.add(box((6.0 + i * 0.42, 0.16, -4.4), (0.38, 0.1, 1.5), 0), wood)
-    sc.add(capsule((6.0, 0, -3.8), (6.0, 0.6, -3.8), 0.07, 6, 1), wood_d)
-    sc.add(capsule((8.2, 0, -3.8), (8.2, 0.6, -3.8), 0.07, 6, 1), wood_d)
-
-    fire = (0.0, 0.0, 7.6)
-    for i in range(5):
-        a = i / 5 * math.pi * 2
-        sc.add(capsule((fire[0] + math.cos(a) * .5, 0.1, fire[2] + math.sin(a) * .5),
-                       (fire[0], 0.5, fire[2]), 0.08, 6, 1), wood_d)
-    sc.add(lathe([(0.45, 0), (0.22, 0.5), (0.0, 0.95)], (fire[0], 0.25, fire[2]), 10), ember)
-    meta['anchors']['fire'] = (fire[0], 1.0, fire[2])
-    for bx, bz, br in [(-2.6, 7.4, 0.3), (2.6, 7.4, -0.3), (0, 10.0, 0)]:
-        sc.add(box((bx, 0.42, bz), (1.6, 0.12, 0.5), br), wood)
-        sc.add(box((bx - .6, 0.2, bz), (0.14, 0.4, 0.4), br), wood_d)
-        sc.add(box((bx + .6, 0.2, bz), (0.14, 0.4, 0.4), br), wood_d)
-
-    for i in range(8):
-        a = i / 8 * math.pi * 2 + 0.35
-        x, z = math.cos(a) * 5.6, math.sin(a) * 5.6
-        sc.add(capsule((x, 0, z), (x, 2.1, z), 0.06, 6, 1), stone_d)
-        sc.add(octa((x, 2.25, z), 0.20), win)
-
-    camp = (20.5, -0.7, -7.5)
-    a0 = (11.4, 0.05, -4.2)
-    a1 = (camp[0] - 3.6, camp[1] + 0.05, camp[2] + 1.6)
-    steps = 16
-    ang = math.atan2(a1[2] - a0[2], a1[0] - a0[0])
-    for i in range(steps):
-        t0 = i / steps
-        p0 = tuple(a0[k] + (a1[k] - a0[k]) * t0 for k in range(3))
-        p1 = tuple(a0[k] + (a1[k] - a0[k]) * ((i + 1) / steps) for k in range(3))
-        mid = tuple((p0[k] + p1[k]) / 2 for k in range(3))
-        sag = -math.sin(t0 * math.pi) * 0.35
-        sc.add(box((mid[0], mid[1] + sag, mid[2]), (1.1, 0.12, 1.5), ang), wood)
-    for side in (-0.7, 0.7):
-        prev = None
-        for i in range(steps + 1):
-            t = i / steps
-            p = tuple(a0[k] + (a1[k] - a0[k]) * t for k in range(3))
-            sag = -math.sin(t * math.pi) * 0.35
-            q = (p[0] + math.sin(ang) * side, p[1] + sag + 0.75, p[2] + math.cos(ang) * side)
-            if prev:
-                sc.add(capsule(prev, q, 0.035, 5, 1), wood_d)
-            prev = q
-    sc.add(terrain(camp, 5.0, 26, 5, lambda x, z: math.sin(x * .6) * .12), rock)
-    sc.add(lathe([(5.0, -0.1), (4.2, -1.2), (2.6, -2.6), (0.02, -4.2)], camp, 20, caps=False), rock)
-    for i, (tx, tz) in enumerate([(camp[0] - 1.6, camp[2] - 1.2), (camp[0] + 1.8, camp[2] - 0.4),
-                                  (camp[0] + .2, camp[2] + 2.0)]):
-        sc.add(lathe([(1.15, 0), (0.0, 1.7)], (tx, camp[1], tz), 10), arcane if i % 2 == 0 else ice)
-    sc.add(capsule((camp[0], camp[1], camp[2] - 2.6), (camp[0], camp[1] + 3.2, camp[2] - 2.6), 0.07, 6, 1), wood_d)
-    sc.add(quad((camp[0], camp[1] + 3.2, camp[2] - 2.6), (camp[0], camp[1] + 2.4, camp[2] - 2.6),
-                (camp[0] + 1.1, camp[1] + 2.6, camp[2] - 2.4), (camp[0] + 1.1, camp[1] + 3.1, camp[2] - 2.4)), arcane)
-    sc.add(lathe([(0.4, 0), (0.2, 0.4), (0.0, 0.7)], (camp[0] + 2.4, camp[1], camp[2] + 1.4), 8), arcane)
-
-    for i in range(7):
-        a = rng.random() * math.pi * 2
-        rad = 3 + rng.random() * 7
-        sc.add(octa((math.cos(a) * rad, -2 - rng.random() * 4, math.sin(a) * rad), 0.4 + rng.random() * 0.5),
-               gold if i % 2 else roof_l)
-    for i in range(6):
-        a = rng.random() * math.pi * 2
-        rad = 15 + rng.random() * 5
-        cx, cy, cz = math.cos(a) * rad, -1 - rng.random() * 4, math.sin(a) * rad
-        sc.add(octa((cx, cy, cz), 0.6 + rng.random() * 0.6), rock)
-        sc.add(octa((cx, cy + 0.5, cz), 0.18), gold)
-    for i in range(40):
-        a = i / 40 * math.pi * 2
-        sc.add(octa((math.cos(a) * 5.4, 6.6 + math.sin(a * 3) * 0.2, math.sin(a) * 5.4), 0.09), gold)
-
+    # personajes
     def palette(armor, cloth, glow, helm=True, cape=None, **kw):
-        d = {'armor': sc.material(lin(armor), spec=0.55, shin=48),
-             'trim': gold,
-             'cloth': sc.material(lin(cloth)),
-             'skin': sc.material(lin('#D9A87C')),
-             'dark': sc.material(lin('#1A1016')),
-             'glow': sc.material(lin('#100804'), lin(glow)),
-             'steel': steel,
-             'cape': sc.material(lin(cape)) if cape else None,
-             'helm': helm}
+        d = {'armor': sc.material(lin(armor), spec=0.55, shin=48), 'trim': gold,
+             'cloth': sc.material(lin(cloth)), 'skin': sc.material(lin('#D9A87C')),
+             'dark': sc.material(lin('#1A1016')), 'glow': sc.material(lin('#100804'), lin(glow)),
+             'steel': steel, 'cape': sc.material(lin(cape)) if cape else None, 'helm': helm}
         d.update(kw)
         return d
 
-    hero_pal = palette('#8B1024', '#B01030', '#FFD700', True, '#7A061D', sword=True, shield=True)
-    hp = human(sc, (2.2, 0.0, 8.6), math.pi * 0.92, hero_pal,
+    hp_pos = (0.0, ground_h(0, 20), 20.0)
+    hp = human(sc, hp_pos, math.pi * .92,
+               palette('#8B1024', '#B01030', '#FFD700', True, '#7A061D', sword=True, shield=True),
                {'armR': -2.0, 'elbowR': -0.35, 'armL': -0.55, 'elbowL': -0.7,
                 'legL': 0.45, 'kneeL': 0.25, 'legR': -0.35, 'kneeR': 0.5,
                 'lean': 0.05, 'sword_up': True}, 1.05)
@@ -586,65 +704,58 @@ def build_scene(repos, biome, weather, seed=90210):
                           'head': hp, 'line': '¡Por el main y por el reino!'})
 
     folk = [
-        ((-5.4, 0, 4.4), 0.9, '#8B5A2B', '#4A5D3A', 'hammer', 'Baldric el Yunque', 'HERRERO',
+        ((-10, 11), 0.9, '#8B5A2B', '#4A5D3A', 'hammer', 'Baldric', 'HERRERO',
          {'armR': -1.9, 'elbowR': -0.5, 'armL': -0.8, 'lean': 0.15}, 'El acero canta cuando compila.'),
-        ((-3.4, 0, 7.6), -0.6, '#A8642A', '#DC143C', 'lute', 'Lysandra', 'BARDO',
+        ((-2.6, 22), -0.6, '#A8642A', '#DC143C', 'lute', 'Lysandra', 'BARDO',
          {'armR': -1.0, 'elbowR': -0.6, 'armL': -1.1, 'elbowL': -0.7}, '♪ Balada para tu último merge.'),
-        ((6.9, 0, -3.6), 2.4, '#2F4858', '#38BDF8', 'rod', 'Nerea Anzuelo', 'PESCADORA',
+        ((24, 29), 2.4, '#2F4858', '#38BDF8', 'rod', 'Nerea', 'PESCADORA',
          {'armR': -1.2, 'elbowR': -0.4, 'armL': -1.0}, 'Hoy pican los bugs, no los peces.'),
-        ((7.6, 0, 6.6), 3.0, '#4A5D3A', '#8B6914', 'basket', 'Tobal Cesta', 'MERCADER',
-         {'armR': -1.2, 'elbowR': -0.5, 'armL': -1.2, 'elbowL': -0.5, 'legL': 0.3, 'legR': -0.3},
-         '¡Librerías frescas, recién publicadas!'),
-        ((-8.6, 0, -4.6), 1.4, '#334155', '#94A3B8', 'spear', 'Sena la Vigía', 'GUARDIA',
-         {'armR': -0.2, 'legL': 0.4, 'legR': -0.4, 'kneeR': 0.3}, 'Ningún push sospechoso a la vista.'),
-        ((-6.6, 0, 8.6), 0.4, '#4C1D95', '#6D28D9', 'book', 'Orin el Códice', 'ERUDITO',
-         {'armR': -1.15, 'elbowR': -0.6, 'armL': -1.15, 'elbowL': -0.6, 'lean': 0.12},
-         'La documentación es un mapa.'),
-        ((1.4, 0, 9.4), -2.6, '#B01030', '#FFD700', None, 'Pip', 'APRENDIZ',
-         {'armR': -2.2, 'armL': -2.0, 'legL': 0.7, 'kneeL': 0.5, 'legR': -0.6}, '¡Quiero ser caballero del main!'),
-        ((-1.8, 0, 6.4), 2.0, '#6B4A2A', '#F59E0B', 'broom', 'Nima Escoba', 'BARRENDERA',
-         {'armR': -0.8, 'elbowR': -0.3, 'armL': -0.6, 'lean': 0.2}, 'Barro código muerto cada mañana.'),
+        ((7.5, 12), 3.0, '#4A5D3A', '#8B6914', 'basket', 'Tobal', 'MERCADER',
+         {'armR': -1.2, 'elbowR': -0.5, 'armL': -1.2, 'elbowL': -0.5, 'legL': .3, 'legR': -.3},
+         '¡Librerías frescas!'),
+        ((0, 40), 1.4, '#334155', '#94A3B8', 'spear', 'Sena', 'GUARDIA',
+         {'armR': -0.2, 'legL': .4, 'legR': -.4, 'kneeR': .3}, 'Ningún push sospechoso.'),
+        ((-15, 7), .4, '#4C1D95', '#6D28D9', 'book', 'Orin', 'ERUDITO',
+         {'armR': -1.15, 'elbowR': -.6, 'armL': -1.15, 'elbowL': -.6, 'lean': .12}, 'La documentación es un mapa.'),
+        ((3, 17), -2.6, '#B01030', '#FFD700', None, 'Pip', 'APRENDIZ',
+         {'armR': -2.2, 'armL': -2.0, 'legL': .7, 'kneeL': .5, 'legR': -.6}, '¡Quiero ser caballero del main!'),
+        ((-6, 15), 2.0, '#6B4A2A', '#F59E0B', 'broom', 'Nima', 'BARRENDERA',
+         {'armR': -.8, 'elbowR': -.3, 'armL': -.6, 'lean': .2}, 'Barro código muerto cada mañana.'),
+        ((-25, 27), 1.2, '#5C6B32', '#C9D26B', 'basket', 'Ida', 'GRANJERA',
+         {'armR': -.9, 'armL': -.7, 'lean': .35}, 'Cada semilla es un commit.'),
     ]
-    for pos, face, tunic, hat, tool, name, role, pose, line in folk:
+    for (x, z), face, tunic, hat, tool, name, role, pose, line in folk:
         pal = palette(tunic, hat, hat, False, None, tool=tool)
-        head = human(sc, pos, face, pal, pose, 0.62 if role == 'APRENDIZ' else 0.84)
+        head = human(sc, (x, ground_h(x, z), z), face, pal, pose, .62 if role == 'APRENDIZ' else .86)
         meta['chars'].append({'name': name, 'role': role, 'kind': 'folk', 'head': head, 'line': line})
 
-    for pos, face, armor, glow, cape, name in [
-            ((camp[0] - 1.0, camp[1], camp[2] + 1.2), -1.2, '#2A2438', '#A78BFA', '#2E1065', 'Sir Obsidiana'),
-            ((camp[0] + 1.6, camp[1], camp[2] + 0.6), -1.9, '#28323F', '#38BDF8', '#0C4A6E', 'Caballero de Hielo'),
-            ((10.6, 0, -1.4), 1.9, '#2F3A2C', '#34D399', '#14532D', 'Dama Espina')]:
+    for (x, z, base), face, armor, glow, cape, name in [
+            ((CAMP[0] - 1, CAMP[1] + 1.2, 0), -1.2, '#2A2438', '#A78BFA', '#2E1065', 'Sir Obsidiana'),
+            ((CAMP[0] + 1.8, CAMP[1] + .6, 0), -1.9, '#28323F', '#38BDF8', '#0C4A6E', 'Caballero de Hielo'),
+            ((21, 10, 0), 1.9, '#2F3A2C', '#34D399', '#14532D', 'Dama Espina')]:
+        y = base if base else ground_h(x, z)
         pal = palette(armor, cape, glow, True, cape, sword=True, shield=True)
-        head = human(sc, pos, face, pal,
-                     {'armR': -1.7, 'elbowR': -0.2, 'armL': -0.4, 'legL': 0.25, 'legR': -0.25, 'sword_up': True}, 0.98)
+        head = human(sc, (x, y, z), face, pal,
+                     {'armR': -1.7, 'elbowR': -.2, 'armL': -.4, 'legL': .25, 'legR': -.25, 'sword_up': True}, 1.0)
         meta['chars'].append({'name': name, 'role': 'RIVAL', 'kind': 'rival', 'head': head,
                               'line': 'Tu main caerá ante mi refactor.'})
 
-    dog_pal = palette('#6B4A2A', '#8B5A2B', '#FFD700', False)
-    dp = (3.9, 0.0, 9.6)
-    sc.add(capsule((dp[0], 0.42, dp[2] - .25), (dp[0], 0.45, dp[2] + .3), 0.17, 8, 2), dog_pal['cloth'])
-    sc.add(sphere((dp[0], 0.58, dp[2] + .42), 0.15, 8, 6), dog_pal['cloth'])
-    sc.add(lathe([(0.07, 0), (0.0, 0.14)], (dp[0] - .08, 0.68, dp[2] + .42), 6), dog_pal['cloth'])
-    sc.add(lathe([(0.07, 0), (0.0, 0.14)], (dp[0] + .08, 0.68, dp[2] + .42), 6), dog_pal['cloth'])
+    dp = (2.4, ground_h(2.4, 21.5), 21.5)
+    dogp = palette('#6B4A2A', '#8B5A2B', '#FFD700', False)
+    sc.add(capsule((dp[0], dp[1] + .42, dp[2] - .25), (dp[0], dp[1] + .45, dp[2] + .3), .17, 7, 2), dogp['cloth'])
+    sc.add(sphere((dp[0], dp[1] + .58, dp[2] + .42), .15, 8, 5), dogp['cloth'])
     for dx, dz in ((-.12, -.2), (.12, -.2), (-.12, .22), (.12, .22)):
-        sc.add(capsule((dp[0] + dx, 0.38, dp[2] + dz), (dp[0] + dx, 0.02, dp[2] + dz), 0.05, 6, 1), dog_pal['dark'])
-    sc.add(capsule((dp[0], 0.5, dp[2] - .28), (dp[0] + .1, 0.78, dp[2] - .5), 0.04, 6, 1), dog_pal['cloth'])
+        sc.add(capsule((dp[0] + dx, dp[1] + .38, dp[2] + dz), (dp[0] + dx, dp[1] + .02, dp[2] + dz), .05, 5, 1), dogp['dark'])
     meta['chars'].append({'name': 'Sabueso Píxel', 'role': 'COMPAÑERO', 'kind': 'pet',
-                          'head': (dp[0], 0.95, dp[2]), 'line': '¡Guau! (tests en verde)'})
-
+                          'head': (dp[0], dp[1] + .95, dp[2]), 'line': '¡Guau! (tests en verde)'})
     hen = sc.material(lin('#EDE4D3'))
-    for cx, cz in ((7.2, 5.0), (7.9, 5.6), (6.6, 6.2), (8.4, 4.8)):
-        sc.add(sphere((cx, 0.22, cz), 0.16, 8, 6), hen)
-        sc.add(sphere((cx + .1, 0.36, cz + .06), 0.09, 8, 5), hen)
-        sc.add(lathe([(0.05, 0), (0.0, 0.09)], (cx + .16, 0.36, cz + .06), 5), roof_l)
-
-    meta['anchors']['birds'] = [(math.cos(rng.random() * 6.28) * (9 + rng.random() * 8),
-                                 9 + rng.random() * 5,
-                                 math.sin(rng.random() * 6.28) * (9 + rng.random() * 8)) for _ in range(7)]
+    for cx, cz in ((-24, 26), (-27, 30), (-22, 32), (-29, 27)):
+        y = ground_h(cx, cz)
+        sc.add(sphere((cx, y + .22, cz), .16, 7, 4), hen)
+        sc.add(sphere((cx + .1, y + .36, cz + .06), .09, 7, 4), hen)
     return sc, meta
 
 
-# ---------------------------------------------------------------- rasterizador
 class Frame:
     def __init__(self, w, h):
         self.w, self.h = w, h
@@ -652,7 +763,7 @@ class Frame:
         self.z = array('f', [1e9]) * (w * h)
 
 
-def shadow_pass(sc, L, size=720, extent=26.0, center=(2.0, 2.0, -1.0)):
+def shadow_pass(sc, L, size=1024, extent=62.0, center=(0.0, 8.0, -6.0)):
     fl = mul(L, -1.0)
     rl = norm(cross(fl, (0, 1, 0)))
     ul = cross(rl, fl)
@@ -660,8 +771,8 @@ def shadow_pass(sc, L, size=720, extent=26.0, center=(2.0, 2.0, -1.0)):
     proj = []
     for p in sc.V:
         d = sub(p, center)
-        proj.append(((dot(d, rl) / extent * 0.5 + 0.5) * size,
-                     (0.5 - dot(d, ul) / extent * 0.5) * size, dot(d, fl)))
+        proj.append(((dot(d, rl) / extent * .5 + .5) * size,
+                     (.5 - dot(d, ul) / extent * .5) * size, dot(d, fl)))
     for i0, i1, i2, _ in sc.T:
         ax, ay, az = proj[i0]
         bx, by, bz = proj[i1]
@@ -682,12 +793,9 @@ def shadow_pass(sc, L, size=720, extent=26.0, center=(2.0, 2.0, -1.0)):
         A0, B0 = by - cy, cx - bx
         A1, B1 = cy - ay, ax - cx
         A2, B2 = ay - by, bx - ax
-        C0 = bx * cy - cx * by
-        C1 = cx * ay - ax * cy
-        C2 = ax * by - bx * ay
+        C0, C1, C2 = bx * cy - cx * by, cx * ay - ax * cy, ax * by - bx * ay
         for y in range(y0, y1 + 1):
-            fy = y + 0.5
-            fx = x0 + 0.5
+            fy, fx = y + .5, x0 + .5
             w0 = A0 * fx + B0 * fy + C0
             w1 = A1 * fx + B1 * fy + C1
             w2 = A2 * fx + B2 * fy + C2
@@ -704,48 +812,50 @@ def shadow_pass(sc, L, size=720, extent=26.0, center=(2.0, 2.0, -1.0)):
     return buf, size, extent, center, rl, ul, fl
 
 
-def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1.0),
-           fov=34.0, weather='STARLIGHT', seed=90210, progress=None):
+def rnd_u(rng, a, b):
+    return a + rng.random() * (b - a)
+
+
+def render(sc, W=1000, H=420, ss=2, eye=(46.0, 27.0, 60.0), target=(0.0, 11.0, -10.0),
+           fov=36.0, weather='STARLIGHT', seed=90210, progress=None):
     rng = random.Random(seed + 7)
     w, h = W * ss, H * ss
     fr = Frame(w, h)
     col, zbuf = fr.c, fr.z
-
-    sky_top, sky_mid, sky_bot = lin('#05060B'), lin('#160714'), lin('#4A1024')
-    fog_c = lin('#2A0A18')
-    key_c = lin('#FFD9A0')
-    rim_c = lin('#FF2A55')
-    hemi_s, hemi_g = lin('#3A1A2A'), lin('#140A10')
-    L = norm((0.52, 0.62, 0.42))
-    RIM = norm((-0.6, 0.25, -0.7))
+    sky_top, sky_mid, sky_bot = lin('#04050A'), lin('#150714'), lin('#4A1024')
+    fog_c = lin('#2A1220')
+    key_c, rim_c = lin('#FFD9A0'), lin('#FF2A55')
+    hemi_s, hemi_g = lin('#3A2030'), lin('#160E12')
+    L = norm((.52, .62, .42))
+    RIM = norm((-.6, .25, -.7))
     L0, L1, L2 = L
     e0, e1, e2 = eye
 
     if progress:
         progress('cielo')
-    aur_x = [max(0.0, math.sin(x * 0.0075) + 0.55 * math.sin(x * 0.021 + 1.3)) for x in range(w)]
-    aur_col = [(0.9 + 0.1 * math.sin(x * 0.004),
-                0.18 + 0.55 * (0.5 + 0.5 * math.sin(x * 0.0032)),
-                0.28 * (0.5 + 0.5 * math.cos(x * 0.0032))) for x in range(w)]
-    horizon = int(h * 0.62)
+    aur_x = [max(0.0, math.sin(x * .0075) + .55 * math.sin(x * .021 + 1.3)) for x in range(w)]
+    aur_col = [(0.9 + .1 * math.sin(x * .004),
+                .18 + .55 * (.5 + .5 * math.sin(x * .0032)),
+                .28 * (.5 + .5 * math.cos(x * .0032))) for x in range(w)]
+    horizon = int(h * .58)
     for y in range(h):
         t = y / (h - 1)
-        if t < 0.55:
-            k = t / 0.55
+        if t < .55:
+            k = t / .55
             r = sky_top[0] + (sky_mid[0] - sky_top[0]) * k
             g = sky_top[1] + (sky_mid[1] - sky_top[1]) * k
             b = sky_top[2] + (sky_mid[2] - sky_top[2]) * k
         else:
-            k = (t - 0.55) / 0.45
+            k = (t - .55) / .45
             r = sky_mid[0] + (sky_bot[0] - sky_mid[0]) * k
             g = sky_mid[1] + (sky_bot[1] - sky_mid[1]) * k
             b = sky_mid[2] + (sky_bot[2] - sky_mid[2]) * k
         row = array('f', (r, g, b)) * w
         if y < horizon:
-            env = math.sin(math.pi * (y / horizon)) ** 1.6 * 0.16
+            env = math.sin(math.pi * (y / horizon)) ** 1.6 * .16
             for x in range(w):
                 a = aur_x[x] * env
-                if a > 0.004:
+                if a > .004:
                     aa = a * a
                     cr, cg, cb = aur_col[x]
                     i = x * 3
@@ -753,10 +863,9 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                     row[i + 1] += cg * aa
                     row[i + 2] += cb * aa
         col[y * w * 3:(y + 1) * w * 3] = row
-
-    for _ in range(300):
-        sx, sy = rng.randrange(w), rng.randrange(int(h * 0.66))
-        br = rng.uniform(0.25, 1.5)
+    for _ in range(320):
+        sx, sy = rng.randrange(w), rng.randrange(int(h * .6))
+        br = rng.uniform(.25, 1.5)
         rad = 1 if ss == 1 else 2
         for dy in range(-rad, rad + 1):
             yy = sy + dy
@@ -767,27 +876,26 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                         f = br * max(0.0, 1.0 - (dx * dx + dy * dy) / (rad * rad + 1))
                         i = (yy * w + xx) * 3
                         col[i] += f
-                        col[i + 1] += f * 0.95
-                        col[i + 2] += f * 0.85
-
-    mx, my = int(w * 0.80), int(h * 0.20)
-    mr = max(4, int(h * 0.085))
+                        col[i + 1] += f * .95
+                        col[i + 2] += f * .85
+    mx, my = int(w * .82), int(h * .18)
+    mr = max(4, int(h * .075))
     for y in range(max(0, my - mr * 3), min(h, my + mr * 3)):
         for x in range(max(0, mx - mr * 3), min(w, mx + mr * 3)):
             d = math.sqrt((x - mx) ** 2 + (y - my) ** 2) / mr
             i = (y * w + x) * 3
-            if d < 0.94:
-                col[i], col[i + 1], col[i + 2] = 0.012, 0.004, 0.010
+            if d < .94:
+                col[i], col[i + 1], col[i + 2] = .012, .004, .010
             elif d < 1.06:
-                f = 1.6 * (1.0 - abs(d - 1.0) / 0.06)
+                f = 1.6 * (1.0 - abs(d - 1.0) / .06)
                 col[i] += f
-                col[i + 1] += f * 0.22
-                col[i + 2] += f * 0.30
+                col[i + 1] += f * .22
+                col[i + 2] += f * .30
             if d > 1.0:
-                halo = max(0.0, 1.0 - (d - 1.0) / 2.0) ** 3 * 0.30
-                col[i] += halo * 0.9
-                col[i + 1] += halo * 0.12
-                col[i + 2] += halo * 0.22
+                halo = max(0.0, 1.0 - (d - 1.0) / 2.0) ** 3 * .30
+                col[i] += halo * .9
+                col[i + 1] += halo * .12
+                col[i + 2] += halo * .22
 
     if progress:
         progress('sombras')
@@ -798,19 +906,18 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
     f = norm(sub(target, eye))
     r = norm(cross(f, (0, 1, 0)))
     u = cross(r, f)
-    focal = (h * 0.5) / math.tan(math.radians(fov) * 0.5)
-    cxp, cyp = w * 0.5, h * 0.5
+    focal = (h * .5) / math.tan(math.radians(fov) * .5)
+    cxp, cyp = w * .5, h * .5
     SV = []
     for p in sc.V:
         d = sub(p, eye)
         zz = dot(d, f)
-        if zz <= 0.15:
+        if zz <= .15:
             SV.append(None)
         else:
             SV.append((cxp + dot(d, r) * focal / zz, cyp - dot(d, u) * focal / zz, zz, 1.0 / zz))
-
     mats, V, N = sc.M, sc.V, sc.N
-    fog_d = 0.0125
+    fog_d = .0072
     for i0, i1, i2, mi in sc.T:
         s0, s1, s2 = SV[i0], SV[i1], SV[i2]
         if s0 is None or s1 is None or s2 is None:
@@ -840,12 +947,9 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
         A0, B0 = by - cy2, cx2 - bx
         A1, B1 = cy2 - ay, ax - cx2
         A2, B2 = ay - by, bx - ax
-        C0 = bx * cy2 - cx2 * by
-        C1 = cx2 * ay - ax * cy2
-        C2 = ax * by - bx * ay
+        C0, C1, C2 = bx * cy2 - cx2 * by, cx2 * ay - ax * cy2, ax * by - bx * ay
         for y in range(y0, y1 + 1):
-            fy = y + 0.5
-            fx = x0 + 0.5
+            fy, fx = y + .5, x0 + .5
             w0 = A0 * fx + B0 * fy + C0
             w1 = A1 * fx + B1 * fy + C1
             w2 = A2 * fx + B2 * fy + C2
@@ -878,31 +982,31 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                             ndl = nx * L0 + ny * L1 + nz * L2
                             sh = 1.0
                             if ndl > 0.0:
-                                dx, dy, dz = px - SC_[0], py - SC_[1], pz - SC_[2]
-                                su = (dot((dx, dy, dz), srl) / EXT * 0.5 + 0.5) * SM
-                                sv = (0.5 - dot((dx, dy, dz), sul) / EXT * 0.5) * SM
-                                lz = dot((dx, dy, dz), sfl)
-                                bias = 0.06 + 0.12 * (1.0 - ndl)
+                                dv = (px - SC_[0], py - SC_[1], pz - SC_[2])
+                                su = (dot(dv, srl) / EXT * .5 + .5) * SM
+                                sv = (.5 - dot(dv, sul) / EXT * .5) * SM
+                                lz = dot(dv, sfl)
+                                bias = .10 + .18 * (1.0 - ndl)
                                 acc = 0.0
-                                for ox, oy in ((-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
+                                for ox, oy in ((-.7, -.7), (.7, -.7), (-.7, .7), (.7, .7)):
                                     tx, ty = int(su + ox), int(sv + oy)
                                     if 0 <= tx < SM and 0 <= ty < SM:
                                         acc += 1.0 if smap[ty * SM + tx] >= lz - bias else 0.0
                                     else:
                                         acc += 1.0
-                                sh = 0.30 + 0.70 * (acc * 0.25)
+                                sh = .32 + .68 * (acc * .25)
                                 ndl *= sh
                             else:
                                 ndl = 0.0
-                            up = ny * 0.5 + 0.5
+                            up = ny * .5 + .5
                             ambr = hemi_g[0] + (hemi_s[0] - hemi_g[0]) * up
                             ambg = hemi_g[1] + (hemi_s[1] - hemi_g[1]) * up
                             ambb = hemi_g[2] + (hemi_s[2] - hemi_g[2]) * up
                             rim = nx * RIM[0] + ny * RIM[1] + nz * RIM[2]
-                            rim = rim * rim * 0.55 if rim > 0.0 else 0.0
-                            rr = ar * (ambr * 1.25 + key_c[0] * ndl * 1.55) + rim_c[0] * rim * (0.25 + ar)
-                            gg = ag * (ambg * 1.25 + key_c[1] * ndl * 1.55) + rim_c[1] * rim * (0.25 + ag)
-                            bb = ab * (ambb * 1.25 + key_c[2] * ndl * 1.55) + rim_c[2] * rim * (0.25 + ab)
+                            rim = rim * rim * .55 if rim > 0.0 else 0.0
+                            rr = ar * (ambr * 1.3 + key_c[0] * ndl * 1.6) + rim_c[0] * rim * (.25 + ar)
+                            gg = ag * (ambg * 1.3 + key_c[1] * ndl * 1.6) + rim_c[1] * rim * (.25 + ag)
+                            bb = ab * (ambb * 1.3 + key_c[2] * ndl * 1.6) + rim_c[2] * rim * (.25 + ab)
                             if spec > 0.0 and ndl > 0.0:
                                 vl = math.sqrt(vx * vx + vy * vy + vz * vz) or 1.0
                                 hx, hy, hz = L0 + vx / vl, L1 + vy / vl, L2 + vz / vl
@@ -913,7 +1017,7 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                                     rr += key_c[0] * sp
                                     gg += key_c[1] * sp
                                     bb += key_c[2] * sp
-                            fgv = min(0.82, 1.0 - math.exp(-(depth * fog_d) ** 2.2))
+                            fgv = min(.9, 1.0 - math.exp(-(depth * fog_d) ** 2.0))
                             i3 = idx * 3
                             col[i3] = rr + er + (fog_c[0] - rr - er) * fgv
                             col[i3 + 1] = gg + eg + (fog_c[1] - gg - eg) * fgv
@@ -929,7 +1033,7 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
     def splat(px, py, pz, radius, color, power=1.0):
         d = sub((px, py, pz), eye)
         zz = dot(d, f)
-        if zz <= 0.2:
+        if zz <= .2:
             return
         sx = cxp + dot(d, r) * focal / zz
         sy = cyp - dot(d, u) * focal / zz
@@ -938,8 +1042,8 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
         for y in range(max(0, iy - rr), min(h, iy + rr + 1)):
             for x in range(max(0, ix - rr), min(w, ix + rr + 1)):
                 idx = y * w + x
-                if zz < zbuf[idx] + 0.35:
-                    dd = math.sqrt((x - sx) ** 2 + (y - sy) ** 2) / (rad + 0.001)
+                if zz < zbuf[idx] + .4:
+                    dd = math.sqrt((x - sx) ** 2 + (y - sy) ** 2) / (rad + .001)
                     if dd < 1.6:
                         fall = max(0.0, 1.0 - dd / 1.6) ** 2 * power
                         i3 = idx * 3
@@ -947,49 +1051,51 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                         col[i3 + 1] += color[1] * fall
                         col[i3 + 2] += color[2] * fall
 
-    for _ in range(110):
+    for _ in range(150):
         a = rng.random() * math.pi * 2
-        rad = 2 + rng.random() * 12
-        splat(math.cos(a) * rad, 0.4 + rng.random() * 6.5, math.sin(a) * rad, 0.055,
-              (1.0, 0.78, 0.15) if rng.random() > 0.3 else (1.0, 0.22, 0.35), 1.5)
-    for _ in range(40):
-        splat(rnd_u(rng, -.5, .5), 1.0 + rng.random() * 2.4, 7.6 + rnd_u(rng, -.5, .5), 0.07, (1.0, 0.42, 0.12), 1.8)
-    for _ in range(26):
-        splat(-9.5 + rnd_u(rng, -.4, .4), 3.0 + rng.random() * 2.2, 4.2 + rnd_u(rng, -.4, .4),
-              0.16, (0.28, 0.24, 0.28), 0.55)
-    for _ in range(18):
-        splat(-3.4 + rnd_u(rng, -.5, .5), 1.9 + rng.random() * 1.4, 7.6 + rnd_u(rng, -.4, .4),
-              0.05, (1.0, 0.85, 0.35), 1.4)
-
-    for k in range(26):
-        a = k / 26 * math.pi * 2 + 0.2
-        length = h * (0.22 + 0.20 * ((k * 7) % 5) / 5)
+        rad = 3 + rng.random() * 34
+        x, z = TOWN[0] + math.cos(a) * rad, TOWN[1] + math.sin(a) * rad
+        splat(x, ground_h(x, z) + .5 + rng.random() * 6, z, .07,
+              (1.0, .78, .15) if rng.random() > .3 else (1.0, .22, .35), 1.5)
+    for _ in range(46):
+        splat(rnd_u(rng, -.5, .5), ground_h(0, 22) + 1 + rng.random() * 3, 22 + rnd_u(rng, -.5, .5),
+              .09, (1.0, .42, .12), 1.8)
+    for cx, cy, cz in [(p[0], p[1], p[2]) for p in []]:
+        pass
+    for _ in range(30):
+        splat(-9 + rnd_u(rng, -.4, .4), ground_h(-9, 8) + 4.4 + rng.random() * 2.4, 8 + rnd_u(rng, -.4, .4),
+              .22, (.28, .24, .28), .5)
+    for _ in range(20):
+        splat(-2.6 + rnd_u(rng, -.5, .5), ground_h(-2.6, 22) + 1.9 + rng.random() * 1.4,
+              22 + rnd_u(rng, -.4, .4), .06, (1.0, .85, .35), 1.4)
+    for k in range(28):
+        a = k / 28 * math.pi * 2 + .2
+        length = h * (.22 + .20 * ((k * 7) % 5) / 5)
         for t in range(10, int(length), 3):
             x, y = int(mx + math.cos(a) * t), int(my + math.sin(a) * t)
             if 0 <= x < w and 0 <= y < h:
                 idx = y * w + x
                 if zbuf[idx] > 1e8:
-                    fall = (1.0 - t / length) ** 2 * 0.05
+                    fall = (1.0 - t / length) ** 2 * .05
                     i3 = idx * 3
                     col[i3] += fall
-                    col[i3 + 1] += fall * 0.30
-                    col[i3 + 2] += fall * 0.38
-
+                    col[i3 + 1] += fall * .30
+                    col[i3 + 2] += fall * .38
     if weather == 'SNOW':
-        for _ in range(420):
+        for _ in range(500):
             i3 = (rng.randrange(h) * w + rng.randrange(w)) * 3
-            v = rng.uniform(0.25, 0.9)
+            v = rng.uniform(.25, .9)
             col[i3] += v
             col[i3 + 1] += v
             col[i3 + 2] += v * 1.05
     elif weather == 'RAIN':
-        for _ in range(300):
+        for _ in range(340):
             x, y = rng.randrange(w), rng.randrange(h - 12)
             for k in range(10):
                 i3 = ((y + k) * w + x) * 3
-                col[i3] += 0.16
-                col[i3 + 1] += 0.07
-                col[i3 + 2] += 0.12
+                col[i3] += .16
+                col[i3 + 1] += .07
+                col[i3 + 2] += .12
 
     if progress:
         progress('post-proceso')
@@ -1009,16 +1115,15 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
             out[o] = rsum * inv_ss
             out[o + 1] = gsum * inv_ss
             out[o + 2] = bsum * inv_ss
-
     bw, bh = max(1, W // 2), max(1, H // 2)
     bright = array('f', [0.0]) * (bw * bh * 3)
     for y in range(bh):
         for x in range(bw):
             o = ((y * 2) * W + x * 2) * 3
             cr, cg, cb = out[o], out[o + 1], out[o + 2]
-            lum = cr * 0.299 + cg * 0.587 + cb * 0.114
-            if lum > 0.55:
-                k = (lum - 0.55) / lum
+            lum = cr * .299 + cg * .587 + cb * .114
+            if lum > .55:
+                k = (lum - .55) / lum
                 i = (y * bw + x) * 3
                 bright[i] = cr * k
                 bright[i + 1] = cg * k
@@ -1031,37 +1136,36 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
                 for c in range(3):
                     bright[(row + x) * 3 + c] = (tmp[(row + max(0, x - 2)) * 3 + c]
                                                  + tmp[(row + x) * 3 + c] * 2
-                                                 + tmp[(row + min(bw - 1, x + 2)) * 3 + c]) * 0.25
+                                                 + tmp[(row + min(bw - 1, x + 2)) * 3 + c]) * .25
         tmp = array('f', bright)
         for y in range(bh):
             for x in range(bw):
                 for c in range(3):
                     bright[(y * bw + x) * 3 + c] = (tmp[(max(0, y - 2) * bw + x) * 3 + c]
                                                     + tmp[(y * bw + x) * 3 + c] * 2
-                                                    + tmp[(min(bh - 1, y + 2) * bw + x) * 3 + c]) * 0.25
+                                                    + tmp[(min(bh - 1, y + 2) * bw + x) * 3 + c]) * .25
     for y in range(H):
         by = min(bh - 1, y // 2)
         for x in range(W):
             i = (y * W + x) * 3
             j = (by * bw + min(bw - 1, x // 2)) * 3
-            out[i] += bright[j] * 0.85
-            out[i + 1] += bright[j + 1] * 0.85
-            out[i + 2] += bright[j + 2] * 0.85
-
+            out[i] += bright[j] * .85
+            out[i + 1] += bright[j + 1] * .85
+            out[i + 2] += bright[j + 2] * .85
     lut = array('B', [0]) * 2049
     for i in range(2049):
         x = i / 512.0
-        v = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
-        lut[i] = int(max(0.0, min(1.0, v)) ** (1.0 / 2.2) * 255 + 0.5)
+        v = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14)
+        lut[i] = int(max(0.0, min(1.0, v)) ** (1.0 / 2.2) * 255 + .5)
     px = bytearray(W * H * 3)
-    cxc, cyc = W * 0.5, H * 0.52
+    cxc, cyc = W * .5, H * .52
     maxd = math.sqrt(cxc * cxc + cyc * cyc)
     for y in range(H):
         for x in range(W):
             i = (y * W + x) * 3
             dx, dy = (x - cxc) / maxd, (y - cyc) / maxd
-            vig = 1.0 - 0.55 * (dx * dx + dy * dy) ** 1.35
-            grain = 1.0 + (((x * 73856093 ^ y * 19349663) % 97) / 97.0 - 0.5) * 0.022
+            vig = 1.0 - .55 * (dx * dx + dy * dy) ** 1.35
+            grain = 1.0 + (((x * 73856093 ^ y * 19349663) % 97) / 97.0 - .5) * .022
             m = vig * grain * 512
             px[i] = lut[min(2048, int(out[i] * m))]
             px[i + 1] = lut[min(2048, int(out[i + 1] * m))]
@@ -1070,15 +1174,11 @@ def render(sc, W=1000, H=420, ss=2, eye=(29.0, 17.5, 35.0), target=(2.0, 3.6, -1
     def project(p):
         d = sub(p, eye)
         zz = dot(d, f)
-        if zz <= 0.2:
+        if zz <= .2:
             return None
         return ((cxp + dot(d, r) * focal / zz) / ss, (cyp - dot(d, u) * focal / zz) / ss)
 
     return px, project
-
-
-def rnd_u(rng, a, b):
-    return a + rng.random() * (b - a)
 
 
 def write_png(px, W, H):
