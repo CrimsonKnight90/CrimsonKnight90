@@ -41,7 +41,7 @@
 <text x="970" y="45" font-family="ui-monospace,monospace" font-size="9" fill="#B8A88A" text-anchor="end">NEVADA ETERNA &#183; 0 ALIADOS &#183; 12 HABITANTES</text>
 <rect x="14" y="374" width="972" height="32" rx="9" fill="url(#scrim)" stroke="#3A2430"/>
 <text x="30" y="394" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#E6C878">&#171;El c&#243;digo es mi espada; la constancia, mi armadura.&#187;</text>
-<text x="970" y="394" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador propio &#183; 6.5s &#183; 24 Dec 2026 &#183; GITWORLD v3</text>
+<text x="970" y="394" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador propio &#183; 4.1s &#183; 24 Dec 2026 &#183; GITWORLD v3</text>
 </g>
 <polygon points="16,10 22,16 16,22 10,16" fill="#FFD700" opacity="0.85"/><polygon points="984,10 990,16 984,22 978,16" fill="#FFD700" opacity="0.85"/>
 <polygon points="16,410 22,404 16,398 10,404" fill="#FFD700" opacity="0.85"/><polygon points="984,410 990,404 984,398 978,404" fill="#FFD700" opacity="0.85"/>
