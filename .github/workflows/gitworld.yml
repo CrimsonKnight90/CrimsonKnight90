@@ -32,17 +32,13 @@ jobs:
           GITHUB_ACTOR: ${{ github.repository_owner }}
         run: python scripts/generate_world.py
 
-      - name: Generate contribution snake
-        uses: Platane/snk/svg-only@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          outputs: dist/snake.svg?color_snake=%23DC143C&color_dots=%23161B22,%233A0F1E,%237A061D,%23DC143C,%23FFD700
+      - name: Remove legacy snake asset
+        run: rm -f dist/snake.svg dist/snake-dark.svg dist/github-contribution-grid-snake.svg
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/gitworld.svg dist/snake.svg docs/gitworld.svg docs/world_data.json
+          git add -A dist docs
           git commit -m "chore: actualizar el Reino Carmesi [skip ci]" || exit 0
           git push

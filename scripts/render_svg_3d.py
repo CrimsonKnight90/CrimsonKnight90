@@ -1,4 +1,4 @@
-"""El Reino Carmesí — isla flotante animada, generada desde datos reales de GitHub."""
+"""El Reino Carmesí — isla flotante animada con caballero, aldeanos y rivales."""
 import html
 import random
 
@@ -48,6 +48,24 @@ CSS = """
 @keyframes rain{0%{transform:translateY(-30px)}100%{transform:translateY(410px)}}
 .cloud{animation:cloud 40s ease-in-out infinite alternate}
 @keyframes cloud{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+.knight{animation:patrol 9s ease-in-out infinite}
+@keyframes patrol{0%,100%{transform:translateX(-32px)}50%{transform:translateX(32px)}}
+.step{animation:step .55s ease-in-out infinite;transform-box:fill-box;transform-origin:top center}
+@keyframes step{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+.arm{animation:arm 1.5s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes arm{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+.hammer{animation:hammer 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes hammer{0%,60%,100%{transform:rotate(-52deg)}75%{transform:rotate(12deg)}}
+.spark{animation:spark 1.1s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spark{0%,70%{opacity:0;transform:scale(.3)}78%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.5)}}
+.cape{animation:cape 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:top right}
+@keyframes cape{0%,100%{transform:skewX(0deg)}50%{transform:skewX(9deg)}}
+.taunt{animation:taunt 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes taunt{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-40deg)}60%{transform:rotate(-30deg)}}
+.walkv{animation:walkv 11s ease-in-out infinite}
+@keyframes walkv{0%,100%{transform:translateX(0)}50%{transform:translateX(46px)}}
+.breathe{animation:breathe 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom center}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
 """
 
 
@@ -90,6 +108,86 @@ def _building(r, x, by, idx, biome, rng):
         p.append(f'<text x="{x}" y="{roof_top-6}" font-family="ui-monospace,monospace" font-size="8" fill="#FFD700" text-anchor="middle">&#9733;{stars}</text>')
     p.append(f'<text x="{x}" y="{by+11}" font-family="ui-monospace,monospace" font-size="8" fill="#D8C9A8" text-anchor="middle">{name}</text>')
     return "\n".join(p)
+
+
+def _folk():
+    """Caballero carmesí, aldeanos con oficios y caballeros rivales."""
+    return """
+<!-- Herrería: yunque + herrero -->
+<g transform="translate(392,272)">
+  <ellipse cx="0" cy="4" rx="9" ry="2.5" fill="#000" opacity="0.3"/>
+  <path d="M-6,0 L6,0 L4,-4 L-4,-4 Z" fill="#2A1A22"/><rect x="-2" y="-7" width="4" height="3" fill="#3A2430"/>
+  <g transform="translate(-13,-2) scale(0.82)">
+    <ellipse cx="0" cy="17" rx="6" ry="2" fill="#000" opacity="0.3"/>
+    <rect x="-3.5" y="0" width="7" height="10" rx="2" fill="#8B5A2B"/>
+    <circle cx="0" cy="-4" r="3.2" fill="#D9A87C"/><path d="M-3.4,-5.6 q3.4,-3 6.8,0" fill="#4A5D3A"/>
+    <rect x="-4" y="10" width="3" height="6" fill="#3A2A1A" class="step"/>
+    <rect x="1" y="10" width="3" height="6" fill="#3A2A1A" class="step" style="animation-delay:-.28s"/>
+    <g class="hammer"><line x1="3" y1="2" x2="11" y2="-2" stroke="#6B4A2A" stroke-width="1.6"/><rect x="10" y="-4.5" width="4" height="4" rx="1" fill="#6B7280"/></g>
+  </g>
+  <g class="spark"><circle cx="0" cy="-8" r="1.4" fill="#FFD700"/><circle cx="4" cy="-11" r="1" fill="#FFB347"/><circle cx="-4" cy="-10" r="0.9" fill="#FFF3B0"/></g>
+</g>
+
+<!-- Alquimista junto al caldero -->
+<g transform="translate(516,272)">
+  <ellipse cx="6" cy="4" rx="8" ry="2.5" fill="#000" opacity="0.3"/>
+  <path d="M0,0 q6,-8 12,0 Z" fill="#241019"/><ellipse cx="6" cy="-1" rx="6" ry="2" fill="#7DD3FC" opacity="0.75" filter="url(#glow)" class="flick"/>
+  <circle cx="6" cy="-8" r="2" fill="#7DD3FC" opacity="0.4" class="smoke"/>
+  <circle cx="8" cy="-12" r="1.5" fill="#7DD3FC" opacity="0.3" class="smoke" style="animation-delay:1.6s"/>
+  <g transform="translate(-8,-2) scale(0.82)">
+    <ellipse cx="0" cy="17" rx="6" ry="2" fill="#000" opacity="0.3"/>
+    <rect x="-3.5" y="0" width="7" height="10" rx="2" fill="#4C1D95"/>
+    <circle cx="0" cy="-4" r="3.2" fill="#D9A87C"/><path d="M-4,-4 q4,-6 8,0 Z" fill="#6D28D9"/>
+    <rect x="-4" y="10" width="3" height="6" fill="#2E1065"/><rect x="1" y="10" width="3" height="6" fill="#2E1065"/>
+    <g class="arm"><line x1="3" y1="2" x2="10" y2="0" stroke="#D9A87C" stroke-width="1.8"/></g>
+  </g>
+</g>
+
+<!-- Aldeana con cesta -->
+<g class="walkv"><g transform="translate(340,278) scale(0.8)">
+  <ellipse cx="0" cy="17" rx="6" ry="2" fill="#000" opacity="0.3"/>
+  <rect x="-3.5" y="0" width="7" height="10" rx="2" fill="#A8642A" class="breathe"/>
+  <circle cx="0" cy="-4" r="3.2" fill="#D9A87C"/><path d="M-4.2,-5 q4.2,-4 8.4,0 Z" fill="#DC143C"/>
+  <rect x="-4" y="10" width="3" height="6" fill="#5A3A1A" class="step"/>
+  <rect x="1" y="10" width="3" height="6" fill="#5A3A1A" class="step" style="animation-delay:-.28s"/>
+  <rect x="-6" y="3" width="12" height="5" rx="1.5" fill="#8B6914" stroke="#FFD700" stroke-width="0.5"/>
+  <circle cx="-2" cy="3" r="1.4" fill="#DC143C"/><circle cx="2" cy="3" r="1.4" fill="#FFD700"/>
+</g></g>
+
+<!-- Caballero Carmesí patrullando el portón -->
+<g class="knight"><g transform="translate(450,272)">
+  <ellipse cx="0" cy="17" rx="8" ry="2.6" fill="#000" opacity="0.38"/>
+  <path d="M-3.5,-1 L-8,11 L-3.5,10 Z" fill="#7A061D" class="cape"/>
+  <rect x="-4" y="-1" width="8" height="12" rx="2.5" fill="#B0142E" stroke="#FFD700" stroke-width="0.7" class="breathe"/>
+  <rect x="-4" y="4" width="8" height="1.6" fill="#FFD700" opacity="0.85"/>
+  <circle cx="0" cy="-6" r="3.8" fill="#8B1024" stroke="#FFD700" stroke-width="0.7"/>
+  <rect x="-2.6" y="-6.8" width="5.2" height="1.6" fill="#FFD700" filter="url(#glow)"/>
+  <path d="M0,-10 q3,-4 1.5,-7" stroke="#FF2A55" stroke-width="1.8" fill="none" class="flag"/>
+  <g class="arm"><line x1="4" y1="2" x2="10" y2="-9" stroke="#E6E9F0" stroke-width="2"/><line x1="3" y1="3" x2="7" y2="1" stroke="#FFD700" stroke-width="1.8"/><circle cx="10" cy="-9" r="1" fill="#FFF3B0" filter="url(#glow)" class="tw"/></g>
+  <path d="M-6,1 q-4,4 0,8 q4,-4 0,-8 Z" fill="#7A061D" stroke="#FFD700" stroke-width="0.6"/>
+  <rect x="-4.5" y="11" width="3.2" height="6" fill="#5A0F22" class="step"/>
+  <rect x="1.3" y="11" width="3.2" height="6" fill="#5A0F22" class="step" style="animation-delay:-.28s"/>
+</g></g>
+
+<!-- Caballeros rivales en las rocas flotantes -->
+<g class="bob"><g transform="translate(300,296) scale(0.78)">
+  <ellipse cx="0" cy="17" rx="7" ry="2.4" fill="#000" opacity="0.35"/>
+  <path d="M3.5,-1 L8,11 L3.5,10 Z" fill="#2E1065" class="cape"/>
+  <rect x="-4" y="-1" width="8" height="12" rx="2.5" fill="#3B3550" stroke="#A78BFA" stroke-width="0.7"/>
+  <circle cx="0" cy="-6" r="3.8" fill="#2A2438" stroke="#A78BFA" stroke-width="0.7"/>
+  <rect x="-2.6" y="-6.8" width="5.2" height="1.6" fill="#A78BFA" filter="url(#glow)"/>
+  <g class="taunt"><line x1="-4" y1="2" x2="-11" y2="-8" stroke="#C4B5FD" stroke-width="2"/><line x1="-3" y1="3" x2="-7" y2="1" stroke="#A78BFA" stroke-width="1.8"/></g>
+  <rect x="-4.5" y="11" width="3.2" height="6" fill="#1E1B2E"/><rect x="1.3" y="11" width="3.2" height="6" fill="#1E1B2E"/>
+</g></g>
+<g class="bob" style="animation-delay:-2s"><g transform="translate(608,290) scale(0.72)">
+  <ellipse cx="0" cy="17" rx="7" ry="2.4" fill="#000" opacity="0.35"/>
+  <rect x="-4" y="-1" width="8" height="12" rx="2.5" fill="#28323F" stroke="#38BDF8" stroke-width="0.7"/>
+  <circle cx="0" cy="-6" r="3.8" fill="#1C2733" stroke="#38BDF8" stroke-width="0.7"/>
+  <rect x="-2.6" y="-6.8" width="5.2" height="1.6" fill="#38BDF8" filter="url(#glow)"/>
+  <g class="arm" style="animation-delay:-.7s"><line x1="4" y1="2" x2="10" y2="-8" stroke="#BAE6FD" stroke-width="2"/></g>
+  <rect x="-4.5" y="11" width="3.2" height="6" fill="#131C24"/><rect x="1.3" y="11" width="3.2" height="6" fill="#131C24"/>
+</g></g>
+"""
 
 
 def build_svg(user, biome, top_lang, weather, repos, total_stars, open_issues,
@@ -152,13 +250,11 @@ def build_svg(user, biome, top_lang, weather, repos, total_stars, open_issues,
 <ellipse cx="180" cy="120" rx="110" ry="16" fill="#2A1220" opacity="0.35" filter="url(#soft)" class="cloud"/>
 <ellipse cx="680" cy="170" rx="130" ry="14" fill="#2A1220" opacity="0.3" filter="url(#soft)" class="cloud" style="animation-delay:-20s"/>
 
-<!-- Luna de sangre -->
 <circle cx="742" cy="96" r="52" fill="url(#moonHalo)"/>
 <circle cx="742" cy="96" r="30" fill="#140609"/>
 <circle cx="742" cy="96" r="30" fill="none" stroke="url(#emberGrad)" stroke-width="2.5" filter="url(#glow)" class="pulse" style="animation-duration:5s"/>
 <path d="M726,74 A30,30 0 0,1 764,86" fill="none" stroke="#FF2A55" stroke-width="1.2" opacity="0.5"/>
 
-<!-- Isla flotante -->
 <polygon points="235,258 250,266 440,308 450,310 460,308 650,266 665,258 640,276 588,292 540,308 492,322 450,332 414,320 368,304 316,286 262,272" fill="url(#rockGrad)" stroke="#000000" stroke-opacity="0.4"/>
 <path d="M450,332 L440,308 M450,332 L540,308 M450,332 L368,304" stroke="#000000" stroke-opacity="0.3" fill="none"/>
 <path d="M235,258 Q240,252 250,250 L440,208 Q450,206 460,208 L650,250 Q660,252 665,258 Q660,264 650,266 L460,308 Q450,310 440,308 L250,266 Q240,264 235,258 Z" fill="url(#islandGrad)" stroke="{biome["accent"]}" stroke-opacity="0.3" stroke-width="1.2"/>
@@ -175,7 +271,6 @@ def build_svg(user, biome, top_lang, weather, repos, total_stars, open_issues,
 <circle cx="606" cy="278" r="1.5" fill="#FFD700" class="drop" style="animation-delay:0.9s"/>
 <circle cx="290" cy="272" r="1.5" fill="#FFD700" class="drop" style="animation-delay:0.4s"/>
 
-<!-- Castillo central -->
 <ellipse cx="450" cy="260" rx="62" ry="10" fill="#000000" opacity="0.3"/>
 <rect x="386" y="176" width="24" height="82" fill="url(#stoneGrad)" stroke="#0B0609"/>
 <rect x="490" y="176" width="24" height="82" fill="url(#stoneGrad)" stroke="#0B0609"/>
@@ -207,10 +302,9 @@ def build_svg(user, biome, top_lang, weather, repos, total_stars, open_issues,
 <ellipse cx="480" cy="228" rx="3" ry="5" fill="#FFB347" filter="url(#glow)" class="flame" style="animation-delay:-0.4s"/>
 <ellipse cx="420" cy="229" rx="1.4" ry="2.5" fill="#FFE9A0"/><ellipse cx="480" cy="229" rx="1.4" ry="2.5" fill="#FFE9A0"/>
 
-<!-- Torres de repositorios -->
 {buildings}
+{_folk()}
 
-<!-- Anillo de runas y fuegos fatuos -->
 <ellipse cx="450" cy="260" rx="118" ry="24" fill="none" stroke="{biome["accent"]}" stroke-width="1.2" stroke-dasharray="3 9" opacity="0.35" class="runes"/>
 <circle r="2.6" fill="#FFD700" filter="url(#glow)"><animateMotion dur="12s" repeatCount="indefinite" path="M332,260 a118,24 0 1,0 236,0 a118,24 0 1,0 -236,0"/></circle>
 <circle r="2" fill="#FF2A55" filter="url(#glow)"><animateMotion dur="17s" repeatCount="indefinite" path="M332,260 a118,24 0 1,0 236,0 a118,24 0 1,0 -236,0"/></circle>
@@ -219,7 +313,6 @@ def build_svg(user, biome, top_lang, weather, repos, total_stars, open_issues,
 <ellipse cx="540" cy="304" rx="85" ry="12" fill="#1A0B14" opacity="0.5" filter="url(#soft)" class="fog" style="animation-delay:-9s"/>
 {"".join(fx)}
 
-<!-- HUD -->
 <rect x="16" y="14" width="868" height="40" rx="10" fill="#0D1117" fill-opacity="0.85" stroke="#3A2430"/>
 <path d="M28,22 h20 v13 q0,10 -10,14 q-10,-4 -10,-14 Z" fill="#7A061D" stroke="#FFD700" stroke-width="1.2"/>
 <line x1="38" y1="26" x2="38" y2="42" stroke="#FFD700" stroke-width="1.5"/><line x1="33" y1="30" x2="43" y2="30" stroke="#FFD700" stroke-width="1.5"/>

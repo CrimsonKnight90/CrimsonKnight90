@@ -11,6 +11,20 @@
 <img src="https://img.shields.io/badge/COLABORACIONES-ABIERTAS-FFD700?style=for-the-badge&labelColor=0D1117"/>
 </div>
 
+## 🐉 El Reino Carmesí — mi GitWorld viviente
+
+<div align="center">
+<img src="./dist/gitworld.svg" alt="El Reino Carmesí — GitWorld RPG" width="100%"/>
+</div>
+
+<p align="center">
+<a href="https://CrimsonKnight90.github.io/CrimsonKnight90/">
+<img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_ENTRAR_AL_REINO_3D-CABALLERO_%C2%B7_ALDEANOS_%C2%B7_RIVALES-DC143C?style=for-the-badge&logo=github&logoColor=FFD700&labelColor=0D1117"/>
+</a>
+</p>
+
+> ⚔️ **No es una imagen: es un mundo jugable.** Dentro manejas al **Caballero Carmesí** con `WASD`, saludas, bloqueas con `Shift`, atacas con `Espacio` y **retas a duelo** a los caballeros rivales con `Q`. Mientras tanto el herrero martillea, la alquimista cocina, el bardo toca y los guardianes patrullan. Cada torre es un repositorio real, el clima responde a mi actividad y el reino se regenera solo cada noche.
+
 ## 👑 Sobre mí
 
 <img align="right" width="340" src="https://media.giphy.com/media/qgQUggAC3Pfv687qPC/giphy.gif"/>
@@ -42,21 +56,6 @@
 
 > 🚧 **En desarrollo:** bot de WhatsApp con conexión por QR — automatización 100% local.
 
-## 🐉 El Reino Carmesí — mi GitWorld
-
-> Cada repositorio es una torre. Las estrellas son cristales. El clima cambia con mi actividad real.
-> Se regenera solo cada noche mediante GitHub Actions.
-
-<div align="center">
-<img src="./dist/gitworld.svg" alt="El Reino Carmesí — GitWorld RPG" width="100%"/>
-</div>
-
-<p align="center">
-<a href="https://CrimsonKnight90.github.io/CrimsonKnight90/">
-<img src="https://img.shields.io/badge/%E2%9A%94%EF%B8%8F_EXPLORAR_EL_REINO_EN_3D-VISOR_WEBGL-DC143C?style=for-the-badge&logo=github&logoColor=FFD700&labelColor=0D1117"/>
-</a>
-</p>
-
 ## 📊 Estadísticas de batalla
 
 <div align="center">
@@ -64,14 +63,6 @@
 <img height="180" src="https://streak-stats.demolab.com?user=CrimsonKnight90&locale=es&background=0D1117&border=DC143C&stroke=DC143C&ring=FFD700&fire=DC143C&currStreakNum=FFFFFF&sideNums=FFFFFF&currStreakLabel=FFD700&sideLabels=DC143C&dates=8B949E"/>
 <br/>
 <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=CrimsonKnight90&layout=compact&langs_count=8&locale=es&bg_color=0D1117&title_color=DC143C&text_color=C9D1D9&border_color=DC143C"/>
-</div>
-
-<div align="center">
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=CrimsonKnight90&bg_color=0D1117&color=C9D1D9&line=DC143C&point=FFD700&area=true&area_color=7A061D&hide_border=true&radius=8"/>
-</div>
-
-<div align="center">
-<img width="100%" src="./dist/snake.svg" alt="La serpiente carmesí devora mis contribuciones"/>
 </div>
 
 <div align="center">

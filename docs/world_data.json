@@ -1,56 +1,15 @@
 {
   "user": "CrimsonKnight90",
-  "avatar": "https://avatars.githubusercontent.com/u/83386180?v=4",
+  "avatar": "",
   "biome": "Crimson Keep",
   "language": "Python",
   "weather": "SNOW",
   "level": 1,
-  "xp": 76,
+  "xp": 0,
   "total_stars": 0,
   "followers": 0,
   "open_issues": 0,
   "open_prs": 0,
-  "updated": "23 Dec 2026",
-  "repos": [
-    {
-      "name": "CrimsonKnight90",
-      "stars": 0,
-      "size": 60,
-      "fork": false,
-      "language": "Python",
-      "description": "Una torre del reino, forjada en código.",
-      "url": "https://github.com/CrimsonKnight90/CrimsonKnight90",
-      "pushed_at": "2026-12-23T17:39:01Z"
-    },
-    {
-      "name": "SubtitlesUp",
-      "stars": 0,
-      "size": 3494,
-      "fork": false,
-      "language": "Python",
-      "description": "Una torre del reino, forjada en código.",
-      "url": "https://github.com/CrimsonKnight90/SubtitlesUp",
-      "pushed_at": "2026-04-16T21:10:40Z"
-    },
-    {
-      "name": "FileCopier-C",
-      "stars": 0,
-      "size": 667,
-      "fork": false,
-      "language": "C++",
-      "description": "Una torre del reino, forjada en código.",
-      "url": "https://github.com/CrimsonKnight90/FileCopier-C",
-      "pushed_at": "2026-04-15T17:53:59Z"
-    },
-    {
-      "name": "inventario_web",
-      "stars": 0,
-      "size": 5189,
-      "fork": false,
-      "language": "Python",
-      "description": "Una torre del reino, forjada en código.",
-      "url": "https://github.com/CrimsonKnight90/inventario_web",
-      "pushed_at": "2025-11-08T04:54:46Z"
-    }
-  ]
+  "updated": "24 Dec 2026",
+  "repos": []
 }
