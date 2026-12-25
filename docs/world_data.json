@@ -4,27 +4,23 @@
   "biome": "Crimson Keep",
   "language": "Python",
   "weather": "SNOW",
-  "level": 1,
-  "xp": 91,
+  "level": 2,
+  "xp": 21,
   "total_stars": 0,
   "followers": 0,
   "open_issues": 0,
   "open_prs": 0,
-  "updated": "24 Dec 2026",
+  "updated": "25 Dec 2026",
   "repos": [
     {
       "name": "CrimsonKnight90",
       "stars": 0,
-      "size": 2866,
+      "size": 7293,
       "fork": false,
       "language": "Python",
       "description": "Una torre del reino, forjada en código.",
       "url": "https://github.com/CrimsonKnight90/CrimsonKnight90",
-<<<<<<< HEAD
-      "pushed_at": "2026-12-24T05:49:17Z"
-=======
-      "pushed_at": "2026-12-24T05:48:46Z"
->>>>>>> 770fc6cd4424911ac4f1d3e8d8f8bc770969f37d
+      "pushed_at": "2026-12-25T16:02:19Z"
     },
     {
       "name": "SubtitlesUp",
