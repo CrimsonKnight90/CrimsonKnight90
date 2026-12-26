@@ -58,12 +58,12 @@
 <text x="261" y="35" font-family="ui-monospace,monospace" font-size="10" font-weight="700" fill="#FFD700" text-anchor="middle">NV 2</text>
 <text x="294" y="32" font-family="ui-monospace,monospace" font-size="7" fill="#B8A88A">XP</text>
 <rect x="308" y="25" width="112" height="7" rx="3.5" fill="#241019" stroke="#3A2430" stroke-width="0.6"/>
-<rect x="308" y="25" width="24" height="7" rx="3.5" fill="url(#gold)" class="bar"/>
+<rect x="308" y="25" width="18" height="7" rx="3.5" fill="url(#gold)" class="bar"/>
 <text x="970" y="30" font-family="ui-monospace,monospace" font-size="11" fill="#E6D5B8" text-anchor="end">&#9733; 0 &#183; TORRES 4 &#183; MISIONES 0 &#183; PORTALES 0</text>
 <text x="970" y="45" font-family="ui-monospace,monospace" font-size="9" fill="#B8A88A" text-anchor="end">NEVADA ETERNA &#183; 0 ALIADOS &#183; 13 HABITANTES</text>
 <rect x="14" y="374" width="972" height="32" rx="9" fill="url(#scrim)" stroke="#3A2430"/>
 <text x="30" y="394" font-family="Georgia,serif" font-style="italic" font-size="10" fill="#E6C878">&#171;El c&#243;digo es mi espada; la constancia, mi armadura.&#187;</text>
-<text x="970" y="394" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador + texturas propias &#183; 24.9s &#183; 25 Dec 2026 &#183; GITWORLD v5</text>
+<text x="970" y="394" font-family="ui-monospace,monospace" font-size="8.5" fill="#8B7A6E" text-anchor="end">rasterizador + texturas propias &#183; 29.0s &#183; 26 Dec 2026 &#183; GITWORLD v5</text>
 </g>
 <polygon points="16,10 22,16 16,22 10,16" fill="#FFD700" opacity="0.85"/><polygon points="984,10 990,16 984,22 978,16" fill="#FFD700" opacity="0.85"/>
 <polygon points="16,410 22,404 16,398 10,404" fill="#FFD700" opacity="0.85"/><polygon points="984,410 990,404 984,398 978,404" fill="#FFD700" opacity="0.85"/>
