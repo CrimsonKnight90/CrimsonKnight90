@@ -10,8 +10,18 @@
   "followers": 0,
   "open_issues": 0,
   "open_prs": 0,
-  "updated": "29 Dec 2026",
+  "updated": "30 Dec 2026",
   "repos": [
+    {
+      "name": "CrimsonKnight90",
+      "stars": 0,
+      "size": 7790,
+      "fork": false,
+      "language": "Python",
+      "description": "Una torre del reino, forjada en código.",
+      "url": "https://github.com/CrimsonKnight90/CrimsonKnight90",
+      "pushed_at": "2026-12-29T06:26:11Z"
+    },
     {
       "name": "opencode-memory-template",
       "stars": 0,
@@ -21,16 +31,6 @@
       "description": "Plantilla de memoria a largo plazo en Markdown para proyectos OpenCode, con neuronas, sesiones, decisiones y lecciones.",
       "url": "https://github.com/CrimsonKnight90/opencode-memory-template",
       "pushed_at": "2026-12-28T17:16:01Z"
-    },
-    {
-      "name": "CrimsonKnight90",
-      "stars": 0,
-      "size": 7542,
-      "fork": false,
-      "language": "Python",
-      "description": "Una torre del reino, forjada en código.",
-      "url": "https://github.com/CrimsonKnight90/CrimsonKnight90",
-      "pushed_at": "2026-12-28T05:21:57Z"
     },
     {
       "name": "SubtitlesUp",
